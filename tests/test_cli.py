@@ -1,7 +1,7 @@
 # File: tests/test_cli.py
-# Version: 0.2.0
-# Last modified: 2026-11-19 (Track B)
-# Change: Fake server also answers step 3 (infer); local-mode test now covers both LLM calls.
+# Version: 0.3.0
+# Last modified: 2026-12-02 (Track B)
+# Change: Fake server also answers step 7 (explain); local-mode test covers all three LLM calls.
 import functools
 import json
 import os
@@ -12,6 +12,7 @@ import sys
 import pytest
 
 from seqseec.cli import main
+from seqseec.explain import explain
 from seqseec.extract import extract
 from seqseec.infer import infer
 from seqseec.llm import LLMError
@@ -25,6 +26,13 @@ INFER_ANSWER = {"decision": "KIT", "kit_id": "nebnext_ultra2_directional",
                 "notes_quote": "NEBNext Ultra II Directional RNA Library Prep Kit",
                 "citation": {"chunk_id": "nebnext_ultra2_directional",
                              "quote": "high quality directional (strand-specific) libraries"}, "reason": "named"}
+EXPLAIN_ANSWER = {"headline": "The library is RF, and the reads agree.",
+                  "what_the_lab_did": "The kit marks one strand so only the other is sequenced.",
+                  "what_the_reads_show": "The read check was given, not run here.",
+                  "what_it_means": "Documents and data agree.",
+                  "what_to_do": "Use featureCounts -s 2.",
+                  "caveats": [], "glossary": [{"term": "dUTP", "meaning": "A marker base."},
+                                              {"term": "RF", "meaning": "Read 1 on the opposite strand."}]}
 
 
 class FakeServer:
@@ -37,10 +45,11 @@ class FakeServer:
         self.requests.append({"url": url, "headers": headers, "timeout": timeout})
         if self.error:
             raise self.error
-        is_infer = "kit registry" in body["messages"][0]["content"]
+        system = body["messages"][0]["content"]
+        answer = (INFER_ANSWER if "kit registry" in system
+                  else EXPLAIN_ANSWER if "plain-language explanation" in system else ANSWER)
         return {"id": "r", "model": "served-model",
-                "choices": [{"finish_reason": "stop",
-                             "message": {"content": json.dumps(INFER_ANSWER if is_infer else ANSWER)}}]}
+                "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(answer)}}]}
 
 
 @pytest.fixture
@@ -56,7 +65,8 @@ def work(tmp_path, monkeypatch):
 
 def stages(server):
     return {"extract": functools.partial(extract, transport=server),
-            "infer": functools.partial(infer, transport=server)}
+            "infer": functools.partial(infer, transport=server),
+            "explain": functools.partial(explain, transport=server)}
 
 
 # ---------- run ----------
@@ -92,6 +102,7 @@ def test_api_mode_with_key_from_env_file(work, capsys):
     assert req["headers"]["Authorization"] == "Bearer sk-test-from-file"
     out = capsys.readouterr().out
     assert "LLM: api (deepseek-flash)" in out and "RESULT: CONCORDANT" in out
+    assert "In plain language" in out and "The library is RF, and the reads agree." in out
 
 
 def test_local_mode_needs_no_key_and_never_sends_one(work, capsys, monkeypatch):
@@ -99,7 +110,7 @@ def test_local_mode_needs_no_key_and_never_sends_one(work, capsys, monkeypatch):
     server = FakeServer()
     code = main(["run", "--notes", "notes.txt", "--llm", "local", "--model", "llama3.1:8b",
                  "--data-call", "RF"], stages=stages(server))
-    assert code == 0 and len(server.requests) == 2          # step 1 extract + step 3 infer
+    assert code == 0 and len(server.requests) == 3          # step 1 extract + step 3 infer + step 7 explain
     for req in server.requests:
         assert req["url"] == "http://localhost:11434/v1/chat/completions"
         assert "Authorization" not in req["headers"] and req["timeout"] == 300
