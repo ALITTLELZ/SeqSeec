@@ -1,7 +1,7 @@
 # File: seqseec/extract.py
-# Version: 0.1.1
-# Last modified: 2026-11-20 (Track B)
-# Change: Removed references to the retired team plan document (comments only).
+# Version: 0.2.0
+# Last modified: 2026-12-02 (Track B)
+# Change: Default max_tokens 8000 for step 1 (DeepSeek reasoning cut off answers at 2000/4000).
 """Step 1: extract library-prep facts from lab notes.
 
 The LLM only reads text. Code then checks and decides:
@@ -25,6 +25,9 @@ from seqseec.payload import DEFAULT_AUDIT_LOG, build_payload
 from seqseec.settings import normalize_layout
 
 PROMPT_ID = "extract_v1"
+# DeepSeek spends most of its output on reasoning. Logged step 1 calls (2026-11-19 to 12-02):
+# 90% used <= 2,471 completion tokens, the largest 4,407; limits of 2000 and 4000 cut off 6 answers.
+EXTRACT_MAX_TOKENS = 8000
 PROMPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "prompts")
 
 FIELDS = ("kit_name", "kit_version", "vendor", "chemistry", "strand_statement", "rna_selection",
@@ -154,6 +157,7 @@ def extract(notes, *, prompt_id=PROMPT_ID, audit_log=DEFAULT_AUDIT_LOG, call_log
     Raises payload.PayloadError if the notes are refused, llm.LLMError if the call fails,
     and ValueError if the answer does not have the expected shape.
     """
+    llm_options.setdefault("max_tokens", EXTRACT_MAX_TOKENS)
     built = build_payload("extract", notes=notes, audit_log=audit_log)
     result = call_llm(built, load_prompt(prompt_id), prompt_id, call_log=call_log, **llm_options)
     out = interpret(notes, result["output"])

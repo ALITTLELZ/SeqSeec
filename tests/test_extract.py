@@ -1,7 +1,7 @@
 # File: tests/test_extract.py
-# Version: 0.1.0
-# Last modified: 2026-11-19 (XD)
-# Change: Tests for step 1: quote checks, allowed values, scope, questions, prompt file, end-to-end with a fake API.
+# Version: 0.1.1
+# Last modified: 2026-12-02 (Track B)
+# Change: Test the step 1 default max_tokens (8000) and that callers can still override it.
 import json
 import re
 
@@ -187,6 +187,16 @@ def test_extract_end_to_end(run):
     system, user = fake.requests[0]["messages"]
     assert system["content"] == load_prompt()
     assert json.loads(user["content"])["parts"] == {"notes": NOTES}
+
+
+def test_extract_default_max_tokens(run, tmp_path):
+    from seqseec.extract import EXTRACT_MAX_TOKENS
+    _, fake = run(NOTES, json.dumps(GOOD))
+    assert fake.requests[0]["max_tokens"] == EXTRACT_MAX_TOKENS == 8000
+    fake2 = FakeTransport(json.dumps(GOOD))
+    extract(NOTES, config={"api_key": "sk-test", "model": "m", "base_url": "https://api.example.test"},
+            transport=fake2, max_tokens=1234, audit_log=str(tmp_path / "a2.jsonl"), call_log=str(tmp_path / "c2.jsonl"))
+    assert fake2.requests[0]["max_tokens"] == 1234
 
 
 def test_extract_refuses_notes_with_reads(run):
