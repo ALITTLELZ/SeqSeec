@@ -2,6 +2,19 @@
 
 Dated record of every change, its reason, and its owner. Newest first.
 
+## 2026-12-02 — step 7: plain-language explanation (Track B, branch `feat/explain`)
+
+### Added
+- `seqseec/explain.py`: step 7. The LLM explains the result for a reader strong in statistics but new to library-prep chemistry (headline, what the lab did, what the reads show, what it means, what to do, caveats, glossary). It sees only evidence earlier steps already checked: the reconcile result, the step 3 inference, the read-check numbers, the extracted fields and the registry text for the kit; never the notes or the reads.
+- Code checks on every answer; any failure withholds the explanation: required fields and lengths; only orientations in the result; tool settings exactly as in the settings table (none when there are no settings); every percentage, share or large count from the read check or the given evidence. Code, not the model, adds the provisional/unverified, review and inferred-chemistry caveats.
+- Pipeline and text report: "In plain language" section; status `ok`, `withheld`, `error` or `skipped` (no LLM).
+- Prompts `explain_v1.md` and `explain_v2.md` (v2: write for people rather than about the program, only the three common tool settings, no caveats the code adds).
+- `eval/run_explain_check.py` and results. explain_v1 (`explain_check_2026-12-02_84fbaf8`): 4/5; R10 withheld because "0.41%" was also read as the share 0.41. After the fix, explain_v2 (`..._453429a`): **5/5** across CONCORDANT (2 real), CONFLICT, DATA_ONLY and UNVERIFIED.
+- Tests: `tests/test_explain.py` (22) and step 7 cases in pipeline and CLI tests; 364 pass.
+
+### Notes
+- These checks catch invented facts, not every misleading sentence; a person still reads the report.
+
 ## 2026-12-02 — real-data check; step 1 token limit (Track B, branch `feat/real-data-check`)
 
 ### Added
