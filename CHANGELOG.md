@@ -2,6 +2,21 @@
 
 Dated record of every change, its reason, and its owner. Newest first.
 
+## 2026-12-02 — real-data check; step 1 token limit (Track B, branch `feat/real-data-check`)
+
+### Added
+- `eval/run_realdata.py`: end-to-end runs on real public data. Each of four held-out GEO samples is run with its real library description as the notes and the first 200,000 read pairs of its ENA run as the reads: R05 (TruSeq Stranded mRNA, SRR37034860), R10 (KAPA mRNA HyperPrep, SRR10267214), R06 (TruSeq RNA v2, SRR29070595), R04 (NEBNext Ultra II RNA, non-directional, SRR41262563). R03 was replaced by R04 because its run is not yet on ENA.
+- `eval/prepare_realdata_ref.py`: Ensembl GRCh38 release 116 cut to one `Ensembl_canonical` transcript per gene on chromosomes 1–22, X, Y, MT, consistent in FASTA and GTF (35,718 transcripts). The full release (466k transcripts, 4.3 GB GTF) was too slow for kallisto 0.44 under Rosetta and for the GTF-to-BED step.
+- Results: `eval/results/realdata_2026-12-02_*.{json,md}`. **4/4 CONCORDANT**: documents, reads and the vendor-documented orientation agree. Reads RF share 0.99 (R05) and 1.00 (R10), about 0.50 for both unstranded kits; 1.4–1.9% of reads unassigned. R10 supports the KAPA registry entry, which is `inferred_from_chemistry`.
+
+### Fixed
+- Step 1 (`extract`) now defaults to `max_tokens` 8000. Pipeline runs used 2000 and the evaluation 4000; logged step 1 calls needed up to 4,407 completion tokens, and 6 answers were cut off (including R05 and R06 in the first real-data run, where step 3 still found the kit from the notes). Test added.
+
+### Notes
+- Reads and references live in `data/` (git-ignored). Downloads on 2026-12-02 needed one retry (SSL timeouts to ftp.sra.ebi.ac.uk).
+- This is a small confirmation on four samples whose labs used kits that are in the registry, not a new benchmark.
+- Rerun after the token fix (`realdata_2026-12-02_cd3709a`): same 4/4 CONCORDANT, now with no step 1 errors.
+
 ## 2026-11-20 — retire the original team plan; version 0.5.0 (Track B, branch `docs/spec-sheet`)
 
 ### Removed
