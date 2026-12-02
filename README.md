@@ -4,19 +4,19 @@
 
 SeqSeec helps analysts with computational backgrounds work out how an RNA-seq library was made. It reads the lab notes, identifies the library-prep kit and the strandedness that kit should give, and cites the kit documentation. It then compares that expectation with a local check of the reads. Finally, it translates the result into the setting each downstream tool needs, such as `featureCounts -s` or Salmon `-l`. Reads never leave the machine.
 
-## Status (v0.5, 2026-11-20)
+## Status (v0.5 + real-data check, 2026-12-02)
 
 | Step | Module | Status |
 |---|---|---|
 | 1 Notes → fields (LLM) | `seqseec/extract.py`, `prompts/extract_v1.md` | **working; live DeepSeek run OK on 2026-11-19**: quote-checked fields, scope decided by code, follow-up questions |
 | 2–3 Notes → kit registry → expected orientation | `library/kit_registry.csv`, `seqseec/retrieve.py`, `infer.py`, `prompts/infer_v1.md` | **working**: 10 registry entries, each with a vendor source and verbatim quote; alias + keyword retrieval; LLM picks among candidates, code checks quotes and looks up the orientation; rules-only mode for `--llm none`; no-retrieval baseline for evaluation |
-| 4 Local data check | `seqseec/datacheck.py` | **working**: wraps how_are_we_stranded_here; 7/7 smoke tests pass |
+| 4 Local data check | `seqseec/datacheck.py` | **working**: wraps how_are_we_stranded_here; 7/7 simulated smoke tests pass; 4/4 real public samples called as their kits' vendor documents predict |
 | 5–6 Reconcile, downstream settings | `seqseec/reconcile.py`, `settings.py` | **working**: decision table (incl. out-of-scope) and settings lookup; settings checked against official tool docs |
 | 7 Explanation | `seqseec/explain.py` | not started |
 | LLM payload gate + audit log (used by steps 1, 3, 7) | `seqseec/payload.py` | **working**: per-task allow-lists, read/FASTQ/API-key guards, append-only audit log |
 | LLM client (used by steps 1, 3, 7) | `seqseec/llm.py` | **working**. Two modes: `api` (DeepSeek; live checks OK on 2026-11-19, see CHANGELOG) and `local` (Ollama on this machine; one real run on 2026-11-19 with `qwen3.5:2b`, not evaluated). JSON mode, accepts only `build_payload()` output, retries blank/invalid JSON, logs model ID and usage per call |
 | One command | `seqseec/cli.py`, `pipeline.py` | **working**: `seqseec run` runs every step and prints one report; step 7 is a placeholder |
-| Evaluation | `eval/` | **done for the prototype**: 28 held-out notes (17 real GEO); run 2: SeqSeec 21/26 correct, 1 confident wrong; same LLM without the registry 17/26, 5 confident wrong |
+| Evaluation | `eval/` | **notes:** 28 held-out notes (17 real GEO); run 2: SeqSeec 21/26 correct, 1 confident wrong; same LLM without the registry 17/26, 5 confident wrong. **Real data (2026-12-02):** 4 GEO samples (TruSeq Stranded mRNA, KAPA mRNA HyperPrep, TruSeq RNA v2, NEBNext Ultra II) run end to end on 200k read pairs each: 4/4 CONCORDANT |
 | Replay page | `demo/` | **working**: static replay of five saved runs + the evaluation, rebuilt by `demo/build_replay.py` |
 | Spec sheet | `docs/SeqSeec_SpecSheet.md` (+ `.docx` for Google Docs) | prototype spec sheet, v0.5 |
 
@@ -82,6 +82,7 @@ python tests/toy/run_smoke.py
 ```
 
 - **`pytest`** covers every module, the `seqseec` command and the file-header convention, with fake LLM servers and a fake data check. It needs neither the tools environment nor an LLM.
+- **Real-data check** (`eval/run_realdata.py`): runs the whole pipeline on four public GEO samples, pairing each sample's real library description with the first 200,000 read pairs of its ENA run. It needs the reads and an Ensembl reference in `data/` (not in git): download the Ensembl GRCh38 release 116 cDNA and GTF into `data/ref/`, run `python eval/prepare_realdata_ref.py`, and put the read subsamples in `data/reads/` (run accessions are listed in the script). Takes about 6 minutes, including building the kallisto index the first time.
 - **`run_smoke.py`** simulates a toy genome and reads with known orientation: FR, RF, unstranded, R1/R2 swapped, and single-end. It then runs the real tool on each case and checks the calls. It needs `seqseec-tools` and takes about 2 minutes.
 
 ## Conventions

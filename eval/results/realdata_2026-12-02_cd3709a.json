@@ -1,0 +1,887 @@
+{
+  "meta": {
+    "date": "2026-12-02",
+    "commit": "cd3709a",
+    "llm": "api",
+    "model": "deepseek-flash",
+    "note": "Second real-data run, after setting step 1 max_tokens to 8000 (commit after d0d08b1). Same reads and reference.",
+    "nreads": 200000,
+    "reference": "Ensembl GRCh38 release 116 (cdna.all + GTF)"
+  },
+  "rows": [
+    {
+      "id": "R05",
+      "accession": "GSM9484531 (GSE318014)",
+      "run": "SRR37034860",
+      "category": "named_kit_case",
+      "expected": "RF",
+      "expected_kit_id": "truseq_stranded_mrna",
+      "documents": "RF",
+      "kit_id": "truseq_stranded_mrna",
+      "reads": "RF",
+      "layout": "PE",
+      "forward_share": 0.0126,
+      "reverse_share": 0.9874,
+      "failed_fraction": 0.015,
+      "state": "CONCORDANT",
+      "orientation_used": "RF",
+      "reads_match_expected": true,
+      "documents_match_expected": true,
+      "errors": [],
+      "report": {
+        "seqseec_version": "0.5.0",
+        "llm": {
+          "mode": "api",
+          "model": "deepseek-flash"
+        },
+        "steps": {
+          "extract": {
+            "status": "ok",
+            "fields": {
+              "kit_name": "Truseq stranded mRNA library prep kit",
+              "kit_version": null,
+              "vendor": "Illumina",
+              "chemistry": null,
+              "strand_statement": null,
+              "rna_selection": null,
+              "read_layout": null,
+              "platform": null,
+              "library_type": null,
+              "organism": null
+            },
+            "evidence": {
+              "kit_name": "Truseq stranded mRNA library prep kit",
+              "vendor": "Illumina"
+            },
+            "rejected": [],
+            "scope": "IN_SCOPE",
+            "scope_reason": null,
+            "warnings": [],
+            "questions": [
+              "Which version of Truseq stranded mRNA library prep kit was used? Some kits changed read orientation between versions.",
+              "Were the reads paired-end or single-end?"
+            ],
+            "llm": {
+              "prompt_id": "extract_v1",
+              "payload_sha256": "25d30ef4dbd983b5e34edd05c6ed299af319c6e8b4c2db7b1948db05bfd151c5",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "lookup": {
+            "status": "ok",
+            "document_orientation": "RF",
+            "decision": "KIT",
+            "kit_id": "truseq_stranded_mrna",
+            "kit_name": "TruSeq Stranded mRNA",
+            "evidence_type": "explicit",
+            "source_url": "https://knowledge.illumina.com/library-preparation/rna-library-prep/library-preparation-rna-library-prep-faq-list/000001233",
+            "notes_quote": "Truseq stranded mRNA library prep kit",
+            "citation": {
+              "chunk_id": "truseq_stranded_mrna",
+              "quote": "Read 1 maps to the antisense strand, and read 2 maps to the sense strand."
+            },
+            "candidates": [
+              {
+                "kit_id": "truseq_stranded_mrna",
+                "matched_by": "alias",
+                "alias": "TruSeq Stranded mRNA Library Prep",
+                "orientation": "RF",
+                "evidence": "explicit",
+                "kind": "kit"
+              }
+            ],
+            "retrieval_method": "alias",
+            "rejected": [],
+            "reason": "The notes explicitly name the TruSeq Stranded mRNA library prep kit from Illumina, matching the candidate registry entry.",
+            "rules_orientation": "RF",
+            "llm": {
+              "prompt_id": "infer_v1",
+              "payload_sha256": "4b53c6f87ccb0f39e0d4000c5488bae8d4fde3f732147ef4619e01b38493bbaf",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "datacheck": {
+            "status": "ok",
+            "result": {
+              "layout": "PE",
+              "failed_fraction": 0.015,
+              "forward_fraction": 0.0124,
+              "reverse_fraction": 0.9726,
+              "forward_share": 0.0126,
+              "reverse_share": 0.9874,
+              "call": "RF",
+              "reason": "Over 90% of assignable reads have read 1 antisense to the transcript.",
+              "tool": "how_are_we_stranded_here@e6ce74d",
+              "nreads_requested": 200000
+            }
+          },
+          "reconcile": {
+            "status": "ok",
+            "state": "CONCORDANT",
+            "document_orientation": "RF",
+            "document_ambiguous": false,
+            "data_call": "RF",
+            "layout": "PE",
+            "orientation": "RF",
+            "settings_basis": "documents and data",
+            "documents_confirmed_by_data": true,
+            "provisional": false,
+            "human_review_required": false,
+            "message": "Documents and data agree: RF.",
+            "likely_causes": [],
+            "suggested_checks": [],
+            "settings": {
+              "orientation": "RF",
+              "layout": "PE",
+              "library_type": "fr-firststrand",
+              "rseqc_dominant": "1+-,1-+,2++,2--",
+              "tools": {
+                "featureCounts": {
+                  "setting": "-s 2",
+                  "note": "Option -s of featureCounts (Subread)."
+                },
+                "HISAT2": {
+                  "setting": "--rna-strandness RF",
+                  "note": "Option --rna-strandness at alignment time."
+                },
+                "Salmon": {
+                  "setting": "-l ISR",
+                  "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+                },
+                "kallisto": {
+                  "setting": "--rf-stranded",
+                  "note": "Option of kallisto quant; with --single it refers to the single read."
+                },
+                "HTSeq": {
+                  "setting": "-s reverse",
+                  "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+                },
+                "STAR": {
+                  "setting": "ReadsPerGene.out.tab column 4",
+                  "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+                }
+              }
+            }
+          },
+          "explain": {
+            "status": "not_built",
+            "reason": "Step 7 (plain-language explanation) is not built yet."
+          }
+        },
+        "warnings": [],
+        "result": {
+          "state": "CONCORDANT",
+          "document_orientation": "RF",
+          "document_ambiguous": false,
+          "data_call": "RF",
+          "layout": "PE",
+          "orientation": "RF",
+          "settings_basis": "documents and data",
+          "documents_confirmed_by_data": true,
+          "provisional": false,
+          "human_review_required": false,
+          "message": "Documents and data agree: RF.",
+          "likely_causes": [],
+          "suggested_checks": [],
+          "settings": {
+            "orientation": "RF",
+            "layout": "PE",
+            "library_type": "fr-firststrand",
+            "rseqc_dominant": "1+-,1-+,2++,2--",
+            "tools": {
+              "featureCounts": {
+                "setting": "-s 2",
+                "note": "Option -s of featureCounts (Subread)."
+              },
+              "HISAT2": {
+                "setting": "--rna-strandness RF",
+                "note": "Option --rna-strandness at alignment time."
+              },
+              "Salmon": {
+                "setting": "-l ISR",
+                "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+              },
+              "kallisto": {
+                "setting": "--rf-stranded",
+                "note": "Option of kallisto quant; with --single it refers to the single read."
+              },
+              "HTSeq": {
+                "setting": "-s reverse",
+                "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+              },
+              "STAR": {
+                "setting": "ReadsPerGene.out.tab column 4",
+                "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+              }
+            }
+          }
+        },
+        "questions": [
+          "Which version of Truseq stranded mRNA library prep kit was used? Some kits changed read orientation between versions.",
+          "Were the reads paired-end or single-end?"
+        ],
+        "errors": [],
+        "ok": true
+      }
+    },
+    {
+      "id": "R10",
+      "accession": "GSM4118992 (GSE138766)",
+      "run": "SRR10267214",
+      "category": "named_kit",
+      "expected": "RF",
+      "expected_kit_id": "kapa_mrna_hyperprep",
+      "documents": "RF",
+      "kit_id": "kapa_mrna_hyperprep",
+      "reads": "RF",
+      "layout": "PE",
+      "forward_share": 0.0041,
+      "reverse_share": 0.9959,
+      "failed_fraction": 0.0144,
+      "state": "CONCORDANT",
+      "orientation_used": "RF",
+      "reads_match_expected": true,
+      "documents_match_expected": true,
+      "errors": [],
+      "report": {
+        "seqseec_version": "0.5.0",
+        "llm": {
+          "mode": "api",
+          "model": "deepseek-flash"
+        },
+        "steps": {
+          "extract": {
+            "status": "ok",
+            "fields": {
+              "kit_name": "KAPA mRNA HyperPrep Kit",
+              "kit_version": null,
+              "vendor": "Roche",
+              "chemistry": null,
+              "strand_statement": null,
+              "rna_selection": null,
+              "read_layout": null,
+              "platform": null,
+              "library_type": null,
+              "organism": null
+            },
+            "evidence": {
+              "kit_name": "KAPA mRNA HyperPrep Kit",
+              "vendor": "Roche"
+            },
+            "rejected": [],
+            "scope": "IN_SCOPE",
+            "scope_reason": null,
+            "warnings": [],
+            "questions": [
+              "Which version of KAPA mRNA HyperPrep Kit was used? Some kits changed read orientation between versions.",
+              "Were the reads paired-end or single-end?"
+            ],
+            "llm": {
+              "prompt_id": "extract_v1",
+              "payload_sha256": "0704a383247132a6da300fa28b93756a3c93aaacf5a38e2b80e82626f9e381ed",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "lookup": {
+            "status": "ok",
+            "document_orientation": "RF",
+            "decision": "KIT",
+            "kit_id": "kapa_mrna_hyperprep",
+            "kit_name": "KAPA mRNA HyperPrep Kit",
+            "evidence_type": "inferred_from_chemistry",
+            "source_url": "https://genome.med.harvard.edu/documents/libraryPrep/KAPAmRNAHyperPrepProtocol.pdf",
+            "notes_quote": "KAPA mRNA HyperPrep Kit",
+            "citation": {
+              "chunk_id": "kapa_mrna_hyperprep",
+              "quote": "The strand marked with dUTP is not amplified, allowing strand-specific sequencing."
+            },
+            "candidates": [
+              {
+                "kit_id": "kapa_mrna_hyperprep",
+                "matched_by": "alias",
+                "alias": "KAPA mRNA HyperPrep Kit",
+                "orientation": "RF",
+                "evidence": "inferred_from_chemistry",
+                "kind": "kit"
+              }
+            ],
+            "retrieval_method": "alias",
+            "rejected": [],
+            "reason": "The notes explicitly name the KAPA mRNA HyperPrep Kit, and its registry entry documents dUTP-based strand marking.",
+            "rules_orientation": "RF",
+            "llm": {
+              "prompt_id": "infer_v1",
+              "payload_sha256": "600599f50a59023a1089ffa30d4ca94a636597b5f4e74c666612afd5202c8d89",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "datacheck": {
+            "status": "ok",
+            "result": {
+              "layout": "PE",
+              "failed_fraction": 0.0144,
+              "forward_fraction": 0.004,
+              "reverse_fraction": 0.9816,
+              "forward_share": 0.0041,
+              "reverse_share": 0.9959,
+              "call": "RF",
+              "reason": "Over 90% of assignable reads have read 1 antisense to the transcript.",
+              "tool": "how_are_we_stranded_here@e6ce74d",
+              "nreads_requested": 200000
+            }
+          },
+          "reconcile": {
+            "status": "ok",
+            "state": "CONCORDANT",
+            "document_orientation": "RF",
+            "document_ambiguous": false,
+            "data_call": "RF",
+            "layout": "PE",
+            "orientation": "RF",
+            "settings_basis": "documents and data",
+            "documents_confirmed_by_data": true,
+            "provisional": false,
+            "human_review_required": false,
+            "message": "Documents and data agree: RF.",
+            "likely_causes": [],
+            "suggested_checks": [],
+            "settings": {
+              "orientation": "RF",
+              "layout": "PE",
+              "library_type": "fr-firststrand",
+              "rseqc_dominant": "1+-,1-+,2++,2--",
+              "tools": {
+                "featureCounts": {
+                  "setting": "-s 2",
+                  "note": "Option -s of featureCounts (Subread)."
+                },
+                "HISAT2": {
+                  "setting": "--rna-strandness RF",
+                  "note": "Option --rna-strandness at alignment time."
+                },
+                "Salmon": {
+                  "setting": "-l ISR",
+                  "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+                },
+                "kallisto": {
+                  "setting": "--rf-stranded",
+                  "note": "Option of kallisto quant; with --single it refers to the single read."
+                },
+                "HTSeq": {
+                  "setting": "-s reverse",
+                  "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+                },
+                "STAR": {
+                  "setting": "ReadsPerGene.out.tab column 4",
+                  "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+                }
+              }
+            }
+          },
+          "explain": {
+            "status": "not_built",
+            "reason": "Step 7 (plain-language explanation) is not built yet."
+          }
+        },
+        "warnings": [],
+        "result": {
+          "state": "CONCORDANT",
+          "document_orientation": "RF",
+          "document_ambiguous": false,
+          "data_call": "RF",
+          "layout": "PE",
+          "orientation": "RF",
+          "settings_basis": "documents and data",
+          "documents_confirmed_by_data": true,
+          "provisional": false,
+          "human_review_required": false,
+          "message": "Documents and data agree: RF.",
+          "likely_causes": [],
+          "suggested_checks": [],
+          "settings": {
+            "orientation": "RF",
+            "layout": "PE",
+            "library_type": "fr-firststrand",
+            "rseqc_dominant": "1+-,1-+,2++,2--",
+            "tools": {
+              "featureCounts": {
+                "setting": "-s 2",
+                "note": "Option -s of featureCounts (Subread)."
+              },
+              "HISAT2": {
+                "setting": "--rna-strandness RF",
+                "note": "Option --rna-strandness at alignment time."
+              },
+              "Salmon": {
+                "setting": "-l ISR",
+                "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+              },
+              "kallisto": {
+                "setting": "--rf-stranded",
+                "note": "Option of kallisto quant; with --single it refers to the single read."
+              },
+              "HTSeq": {
+                "setting": "-s reverse",
+                "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+              },
+              "STAR": {
+                "setting": "ReadsPerGene.out.tab column 4",
+                "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+              }
+            }
+          }
+        },
+        "questions": [
+          "Which version of KAPA mRNA HyperPrep Kit was used? Some kits changed read orientation between versions.",
+          "Were the reads paired-end or single-end?"
+        ],
+        "errors": [],
+        "ok": true
+      }
+    },
+    {
+      "id": "R06",
+      "accession": "GSM8278687 (GSE267781)",
+      "run": "SRR29070595",
+      "category": "lookalike",
+      "expected": "UNSTRANDED",
+      "expected_kit_id": "truseq_rna_v2",
+      "documents": "UNSTRANDED",
+      "kit_id": "truseq_rna_v2",
+      "reads": "UNSTRANDED",
+      "layout": "PE",
+      "forward_share": 0.4949,
+      "reverse_share": 0.5051,
+      "failed_fraction": 0.0179,
+      "state": "CONCORDANT",
+      "orientation_used": "UNSTRANDED",
+      "reads_match_expected": true,
+      "documents_match_expected": true,
+      "errors": [],
+      "report": {
+        "seqseec_version": "0.5.0",
+        "llm": {
+          "mode": "api",
+          "model": "deepseek-flash"
+        },
+        "steps": {
+          "extract": {
+            "status": "ok",
+            "fields": {
+              "kit_name": "TruSeq RNA Library Prep Kit",
+              "kit_version": "v2",
+              "vendor": null,
+              "chemistry": null,
+              "strand_statement": null,
+              "rna_selection": null,
+              "read_layout": null,
+              "platform": null,
+              "library_type": null,
+              "organism": null
+            },
+            "evidence": {
+              "kit_name": "TruSeq RNA Library Prep Kit",
+              "kit_version": "v2"
+            },
+            "rejected": [],
+            "scope": "IN_SCOPE",
+            "scope_reason": null,
+            "warnings": [],
+            "questions": [
+              "Were the reads paired-end or single-end?"
+            ],
+            "llm": {
+              "prompt_id": "extract_v1",
+              "payload_sha256": "e7b0005a68e616298ecbbe156a04c2040a62efa9927bddee7b23c4f566b7895a",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "lookup": {
+            "status": "ok",
+            "document_orientation": "UNSTRANDED",
+            "decision": "KIT",
+            "kit_id": "truseq_rna_v2",
+            "kit_name": "TruSeq RNA Library Prep Kit v2",
+            "evidence_type": "explicit",
+            "source_url": "https://knowledge.illumina.com/library-preparation/rna-library-prep/library-preparation-rna-library-prep-reference_material-list/000002238",
+            "notes_quote": "TruSeq RNA Library Prep Kit v2",
+            "citation": {
+              "chunk_id": "truseq_rna_v2",
+              "quote": "does not retain or provide stranded information"
+            },
+            "candidates": [
+              {
+                "kit_id": "truseq_rna_v2",
+                "matched_by": "alias",
+                "alias": "TruSeq RNA Library Prep Kit v2",
+                "orientation": "UNSTRANDED",
+                "evidence": "explicit",
+                "kind": "kit"
+              }
+            ],
+            "retrieval_method": "alias",
+            "rejected": [],
+            "reason": "The notes explicitly name TruSeq RNA Library Prep Kit v2, matching the candidate entry whose vendor documentation states it does not retain stranded information.",
+            "rules_orientation": "UNSTRANDED",
+            "llm": {
+              "prompt_id": "infer_v1",
+              "payload_sha256": "9f102425bd368e3121ad542cbb830a79b8ede79d0b407a4f317589ead007ec6e",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "datacheck": {
+            "status": "ok",
+            "result": {
+              "layout": "PE",
+              "failed_fraction": 0.0179,
+              "forward_fraction": 0.4861,
+              "reverse_fraction": 0.4961,
+              "forward_share": 0.4949,
+              "reverse_share": 0.5051,
+              "call": "UNSTRANDED",
+              "reason": "Neither direction explains 60% of assignable reads.",
+              "tool": "how_are_we_stranded_here@e6ce74d",
+              "nreads_requested": 200000
+            }
+          },
+          "reconcile": {
+            "status": "ok",
+            "state": "CONCORDANT",
+            "document_orientation": "UNSTRANDED",
+            "document_ambiguous": false,
+            "data_call": "UNSTRANDED",
+            "layout": "PE",
+            "orientation": "UNSTRANDED",
+            "settings_basis": "documents and data",
+            "documents_confirmed_by_data": true,
+            "provisional": false,
+            "human_review_required": false,
+            "message": "Documents and data agree: UNSTRANDED.",
+            "likely_causes": [],
+            "suggested_checks": [],
+            "settings": {
+              "orientation": "UNSTRANDED",
+              "layout": "PE",
+              "library_type": "fr-unstranded",
+              "rseqc_dominant": null,
+              "tools": {
+                "featureCounts": {
+                  "setting": "-s 0",
+                  "note": "Option -s of featureCounts (Subread)."
+                },
+                "HISAT2": {
+                  "setting": "(leave unset: the default is unstranded)",
+                  "note": "Option --rna-strandness at alignment time."
+                },
+                "Salmon": {
+                  "setting": "-l IU",
+                  "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+                },
+                "kallisto": {
+                  "setting": "(leave unset: the default is unstranded)",
+                  "note": "Option of kallisto quant; with --single it refers to the single read."
+                },
+                "HTSeq": {
+                  "setting": "-s no",
+                  "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+                },
+                "STAR": {
+                  "setting": "ReadsPerGene.out.tab column 2",
+                  "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+                }
+              }
+            }
+          },
+          "explain": {
+            "status": "not_built",
+            "reason": "Step 7 (plain-language explanation) is not built yet."
+          }
+        },
+        "warnings": [],
+        "result": {
+          "state": "CONCORDANT",
+          "document_orientation": "UNSTRANDED",
+          "document_ambiguous": false,
+          "data_call": "UNSTRANDED",
+          "layout": "PE",
+          "orientation": "UNSTRANDED",
+          "settings_basis": "documents and data",
+          "documents_confirmed_by_data": true,
+          "provisional": false,
+          "human_review_required": false,
+          "message": "Documents and data agree: UNSTRANDED.",
+          "likely_causes": [],
+          "suggested_checks": [],
+          "settings": {
+            "orientation": "UNSTRANDED",
+            "layout": "PE",
+            "library_type": "fr-unstranded",
+            "rseqc_dominant": null,
+            "tools": {
+              "featureCounts": {
+                "setting": "-s 0",
+                "note": "Option -s of featureCounts (Subread)."
+              },
+              "HISAT2": {
+                "setting": "(leave unset: the default is unstranded)",
+                "note": "Option --rna-strandness at alignment time."
+              },
+              "Salmon": {
+                "setting": "-l IU",
+                "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+              },
+              "kallisto": {
+                "setting": "(leave unset: the default is unstranded)",
+                "note": "Option of kallisto quant; with --single it refers to the single read."
+              },
+              "HTSeq": {
+                "setting": "-s no",
+                "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+              },
+              "STAR": {
+                "setting": "ReadsPerGene.out.tab column 2",
+                "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+              }
+            }
+          }
+        },
+        "questions": [
+          "Were the reads paired-end or single-end?"
+        ],
+        "errors": [],
+        "ok": true
+      }
+    },
+    {
+      "id": "R04",
+      "accession": "GSM10134051 (GSE351443)",
+      "run": "SRR41262563",
+      "category": "named_kit",
+      "expected": "UNSTRANDED",
+      "expected_kit_id": "nebnext_ultra2_nondirectional",
+      "documents": "UNSTRANDED",
+      "kit_id": "nebnext_ultra2_nondirectional",
+      "reads": "UNSTRANDED",
+      "layout": "PE",
+      "forward_share": 0.5023,
+      "reverse_share": 0.4977,
+      "failed_fraction": 0.0193,
+      "state": "CONCORDANT",
+      "orientation_used": "UNSTRANDED",
+      "reads_match_expected": true,
+      "documents_match_expected": true,
+      "errors": [],
+      "report": {
+        "seqseec_version": "0.5.0",
+        "llm": {
+          "mode": "api",
+          "model": "deepseek-flash"
+        },
+        "steps": {
+          "extract": {
+            "status": "ok",
+            "fields": {
+              "kit_name": "NEBNext Ultra II RNA Library Prep Kit",
+              "kit_version": null,
+              "vendor": null,
+              "chemistry": null,
+              "strand_statement": null,
+              "rna_selection": "polyA",
+              "read_layout": "PE",
+              "platform": "Illumina NovaSeq 6000",
+              "library_type": null,
+              "organism": null
+            },
+            "evidence": {
+              "kit_name": "NEBNext Ultra II RNA Library Prep Kit",
+              "rna_selection": "PolyA selection",
+              "read_layout": "paired-end reads",
+              "platform": "Illumina NovaSeq 6000 platform"
+            },
+            "rejected": [],
+            "scope": "IN_SCOPE",
+            "scope_reason": null,
+            "warnings": [],
+            "questions": [
+              "Which version of NEBNext Ultra II RNA Library Prep Kit was used? Some kits changed read orientation between versions."
+            ],
+            "llm": {
+              "prompt_id": "extract_v1",
+              "payload_sha256": "fffdfd79ca7b1b752eeeedfadb2cb7bdb335b074916651b2e235fa633fc1f3e8",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "lookup": {
+            "status": "ok",
+            "document_orientation": "UNSTRANDED",
+            "decision": "KIT",
+            "kit_id": "nebnext_ultra2_nondirectional",
+            "kit_name": "NEBNext Ultra II RNA Library Prep Kit for Illumina",
+            "evidence_type": "explicit",
+            "source_url": "https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf",
+            "notes_quote": "NEBNext Ultra II RNA Library Prep Kit",
+            "citation": {
+              "chunk_id": "nebnext_ultra2_nondirectional",
+              "quote": "non-directional double-stranded cDNA"
+            },
+            "candidates": [
+              {
+                "kit_id": "nebnext_ultra2_nondirectional",
+                "matched_by": "alias",
+                "alias": "NEBNext Ultra II RNA Library Prep Kit",
+                "orientation": "UNSTRANDED",
+                "evidence": "explicit",
+                "kind": "kit"
+              }
+            ],
+            "retrieval_method": "alias",
+            "rejected": [],
+            "reason": "The notes explicitly name the NEBNext Ultra II RNA Library Prep Kit, matching the single candidate registry entry, which documents non-directional strand handling.",
+            "rules_orientation": "UNSTRANDED",
+            "llm": {
+              "prompt_id": "infer_v1",
+              "payload_sha256": "9c3014cc8e0a7be4fa19d49a1a010cc31972142354d3d90fe6b8a393c6011fe9",
+              "requested_model": "deepseek-flash",
+              "response_model": "deepseek-flash",
+              "attempt": 1
+            }
+          },
+          "datacheck": {
+            "status": "ok",
+            "result": {
+              "layout": "PE",
+              "failed_fraction": 0.0193,
+              "forward_fraction": 0.4926,
+              "reverse_fraction": 0.4881,
+              "forward_share": 0.5023,
+              "reverse_share": 0.4977,
+              "call": "UNSTRANDED",
+              "reason": "Neither direction explains 60% of assignable reads.",
+              "tool": "how_are_we_stranded_here@e6ce74d",
+              "nreads_requested": 200000
+            }
+          },
+          "reconcile": {
+            "status": "ok",
+            "state": "CONCORDANT",
+            "document_orientation": "UNSTRANDED",
+            "document_ambiguous": false,
+            "data_call": "UNSTRANDED",
+            "layout": "PE",
+            "orientation": "UNSTRANDED",
+            "settings_basis": "documents and data",
+            "documents_confirmed_by_data": true,
+            "provisional": false,
+            "human_review_required": false,
+            "message": "Documents and data agree: UNSTRANDED.",
+            "likely_causes": [],
+            "suggested_checks": [],
+            "settings": {
+              "orientation": "UNSTRANDED",
+              "layout": "PE",
+              "library_type": "fr-unstranded",
+              "rseqc_dominant": null,
+              "tools": {
+                "featureCounts": {
+                  "setting": "-s 0",
+                  "note": "Option -s of featureCounts (Subread)."
+                },
+                "HISAT2": {
+                  "setting": "(leave unset: the default is unstranded)",
+                  "note": "Option --rna-strandness at alignment time."
+                },
+                "Salmon": {
+                  "setting": "-l IU",
+                  "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+                },
+                "kallisto": {
+                  "setting": "(leave unset: the default is unstranded)",
+                  "note": "Option of kallisto quant; with --single it refers to the single read."
+                },
+                "HTSeq": {
+                  "setting": "-s no",
+                  "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+                },
+                "STAR": {
+                  "setting": "ReadsPerGene.out.tab column 2",
+                  "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+                }
+              }
+            }
+          },
+          "explain": {
+            "status": "not_built",
+            "reason": "Step 7 (plain-language explanation) is not built yet."
+          }
+        },
+        "warnings": [],
+        "result": {
+          "state": "CONCORDANT",
+          "document_orientation": "UNSTRANDED",
+          "document_ambiguous": false,
+          "data_call": "UNSTRANDED",
+          "layout": "PE",
+          "orientation": "UNSTRANDED",
+          "settings_basis": "documents and data",
+          "documents_confirmed_by_data": true,
+          "provisional": false,
+          "human_review_required": false,
+          "message": "Documents and data agree: UNSTRANDED.",
+          "likely_causes": [],
+          "suggested_checks": [],
+          "settings": {
+            "orientation": "UNSTRANDED",
+            "layout": "PE",
+            "library_type": "fr-unstranded",
+            "rseqc_dominant": null,
+            "tools": {
+              "featureCounts": {
+                "setting": "-s 0",
+                "note": "Option -s of featureCounts (Subread)."
+              },
+              "HISAT2": {
+                "setting": "(leave unset: the default is unstranded)",
+                "note": "Option --rna-strandness at alignment time."
+              },
+              "Salmon": {
+                "setting": "-l IU",
+                "note": "Library type, option -l of salmon quant. 'A' (auto-detect) is an alternative."
+              },
+              "kallisto": {
+                "setting": "(leave unset: the default is unstranded)",
+                "note": "Option of kallisto quant; with --single it refers to the single read."
+              },
+              "HTSeq": {
+                "setting": "-s no",
+                "note": "Option -s of htseq-count. Its default is 'yes', so unstranded data needs '-s no' set explicitly."
+              },
+              "STAR": {
+                "setting": "ReadsPerGene.out.tab column 2",
+                "note": "Which column of ReadsPerGene.out.tab (--quantMode GeneCounts) to use."
+              }
+            }
+          }
+        },
+        "questions": [
+          "Which version of NEBNext Ultra II RNA Library Prep Kit was used? Some kits changed read orientation between versions."
+        ],
+        "errors": [],
+        "ok": true
+      }
+    }
+  ]
+}
