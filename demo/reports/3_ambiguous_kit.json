@@ -1,5 +1,5 @@
 {
-  "seqseec_version": "0.1.0",
+  "seqseec_version": "0.5.0",
   "llm": {
     "mode": "api",
     "model": "deepseek-flash"
@@ -21,7 +21,7 @@
       },
       "evidence": {
         "kit_name": "NEBNext Ultra II kit",
-        "read_layout": "single-end"
+        "read_layout": "single-end 100 bp"
       },
       "rejected": [],
       "scope": "IN_SCOPE",
@@ -68,11 +68,11 @@
       ],
       "retrieval_method": "alias",
       "rejected": [],
-      "reason": "The notes name only the NEBNext Ultra II kit family without specifying Directional, and both directional and non-directional candidates match.",
+      "reason": "The notes name only the family-level \"NEBNext Ultra II kit\", which matches both the Directional and non-directional candidate entries without distinguishing between them.",
       "rules_orientation": "AMBIGUOUS",
       "llm": {
         "prompt_id": "infer_v1",
-        "payload_sha256": "bb6f1857430aa004e2412c7c2ba3d40c303079fbb0150ff4c0dba1dfa6a04d5c",
+        "payload_sha256": "9780bb0fc9eb6e8089950e6e92e278b22d25a4976c1aad1d0b796491c7d28abe",
         "requested_model": "deepseek-flash",
         "response_model": "deepseek-flash",
         "attempt": 1
@@ -142,8 +142,44 @@
       }
     },
     "explain": {
-      "status": "not_built",
-      "reason": "Step 7 (plain-language explanation) is not built yet."
+      "status": "ok",
+      "explanation": {
+        "headline": "The reads behave as FR, with read 1 sitting on the transcript strand, and that read check is the only evidence — the lab notes alone do not settle the orientation.",
+        "what_the_lab_did": "The lab notes name the NEBNext Ultra II kit, and that family covers two chemistries: a directional version, where the second cDNA strand is built with dUTP and then removed, so the reads that survive come from the opposite strand, and a non-directional version that keeps no strand information at all. Since the notes give only the family name, they are consistent with both.",
+        "what_the_reads_show": "The check ran on the single-end reads and found 100% of assignable reads with read 1 on the transcript strand and 0% on the opposite strand, which is the FR pattern; no reads failed the check.",
+        "what_it_means": "The notes match more than one candidate kit with different strand behaviour, so they leave the orientation open, and the read check is what picks FR. The result is therefore recorded as DATA_ONLY: the orientation is supported by the reads rather than stated by the documentation.",
+        "what_to_do": "Use featureCounts with -s 1, Salmon with -l SF, and HISAT2 with --rna-strandness F.",
+        "caveats": [
+          "The call rests on the read check rather than on a vendor statement, because the notes only name the kit family.",
+          "The read check sampled 200,000 reads."
+        ],
+        "glossary": [
+          {
+            "term": "Directional (strand-specific) library",
+            "meaning": "A library in which each read keeps a known relationship to the strand of the transcript it came from, so reads can be assigned to the correct strand."
+          },
+          {
+            "term": "dUTP second-strand marking",
+            "meaning": "Building the second cDNA strand with a uracil-containing base so that strand can later be recognised and destroyed, leaving reads from the other strand."
+          },
+          {
+            "term": "Read 1",
+            "meaning": "The first read produced from a fragment during sequencing; its strand relative to the transcript is what defines the library's orientation."
+          },
+          {
+            "term": "Unstranded",
+            "meaning": "A library in which the strand the read came from is not recorded, so strand information is lost."
+          }
+        ]
+      },
+      "rejected": [],
+      "llm": {
+        "prompt_id": "explain_v2",
+        "payload_sha256": "a6a6fabeed82dd42544943f1dcbe0ea4d8f6768b998bd772ea087fb2d92d9348",
+        "requested_model": "deepseek-flash",
+        "response_model": "deepseek-flash",
+        "attempt": 1
+      }
     }
   },
   "warnings": [],

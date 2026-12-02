@@ -12,6 +12,11 @@ Dated record of every change, its reason, and its owner. Newest first.
 - `eval/run_explain_check.py` and results. explain_v1 (`explain_check_2026-12-02_84fbaf8`): 4/5; R10 withheld because "0.41%" was also read as the share 0.41. After the fix, explain_v2 (`..._453429a`): **5/5** across CONCORDANT (2 real), CONFLICT, DATA_ONLY and UNVERIFIED.
 - Tests: `tests/test_explain.py` (22) and step 7 cases in pipeline and CLI tests; 364 pass.
 
+- Replay page: the five demo reports were regenerated on 2026-12-02 with the current pipeline (all five explanations passed the checks), and each case now shows an "In plain language" panel (headline, four fields, caveats, glossary). `demo/index.html` rebuilt.
+
+### Fixed
+- `llm.http_post`: a connection cut mid-response (`IncompleteRead`, SSL EOF) crashed the CLI with a traceback; it is now a retryable `LLMError`, so `call_llm` retries and the pipeline reports the step as failed. Seen while regenerating the demo reports. Test added.
+
 ### Notes
 - These checks catch invented facts, not every misleading sentence; a person still reads the report.
 

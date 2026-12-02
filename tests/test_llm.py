@@ -1,7 +1,7 @@
 # File: tests/test_llm.py
-# Version: 0.2.0
-# Last modified: 2026-11-19 (XD)
-# Change: Add local-mode tests: no key needed or sent, loopback host only, mode in config and log.
+# Version: 0.2.1
+# Last modified: 2026-12-02 (Track B)
+# Change: A connection cut mid-response becomes a retryable LLMError.
 import json
 
 import pytest
@@ -252,3 +252,17 @@ def test_api_mode_sends_no_extra_fields(built, paths):
     fake = FakeTransport(response())
     call(built, paths, fake)
     assert "reasoning_effort" not in fake.requests[0]["body"]
+
+
+@pytest.mark.parametrize("exc", [__import__("http.client").client.IncompleteRead(b""),
+                                 __import__("ssl").SSLEOFError("EOF occurred in violation of protocol")])
+def test_connection_cut_mid_response_is_retryable_llm_error(monkeypatch, exc):
+    import urllib.request
+    from seqseec import llm
+
+    def boom(*a, **k):
+        raise exc
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    with pytest.raises(llm.LLMError) as info:
+        llm.http_post("https://api.example.test/v1", {}, {}, 1)
+    assert info.value.retryable
