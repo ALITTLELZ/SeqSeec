@@ -15,6 +15,7 @@ Dated record of every change, its reason, and its owner. Newest first.
 - Replay page: the five demo reports were regenerated on 2026-12-02 with the current pipeline (all five explanations passed the checks), and each case now shows an "In plain language" panel (headline, four fields, caveats, glossary). `demo/index.html` rebuilt.
 
 ### Fixed
+- CLI: with an LLM mode on (the default `api`), the config is now checked before any step whether or not `--notes` is given. Step 7 calls the LLM even without notes, so `seqseec run --expected RF --data-call RF` with no API key ended with `explain: LLMError` and exit 1; it now stops at once with exit 2 and the "or `--llm none`" hint, as runs with notes already did. Found in review of PR #13. Test added.
 - `llm.http_post`: a connection cut mid-response (`IncompleteRead`, SSL EOF) crashed the CLI with a traceback; it is now a retryable `LLMError`, so `call_llm` retries and the pipeline reports the step as failed. Seen while regenerating the demo reports. Test added.
 
 ### Notes

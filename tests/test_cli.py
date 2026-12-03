@@ -1,7 +1,7 @@
 # File: tests/test_cli.py
-# Version: 0.3.0
+# Version: 0.3.1
 # Last modified: 2026-12-02 (Track B)
-# Change: Fake server also answers step 7 (explain); local-mode test covers all three LLM calls.
+# Change: API mode without a key stops early even without --notes (step 7 needs the LLM).
 import functools
 import json
 import os
@@ -90,6 +90,15 @@ def test_api_mode_without_key_stops_before_any_step(work, capsys):
     assert main(["run", "--notes", "notes.txt", "--data-call", "RF"], stages=stages(server)) == 2
     err = capsys.readouterr().err
     assert "DEEPSEEK_API_KEY" in err and "--llm local" in err and server.requests == []
+
+
+def test_api_mode_without_key_or_notes_stops_with_hint(work, capsys):
+    # Review of PR #13: step 7 calls the LLM even without notes, so a missing key must stop the run
+    # up front (exit 2 with the --llm none hint), not end with "explain: LLMError" and exit 1.
+    server = FakeServer()
+    assert main(["run", "--expected", "RF", "--data-call", "RF"], stages=stages(server)) == 2
+    err = capsys.readouterr().err
+    assert "DEEPSEEK_API_KEY" in err and "--llm none" in err and server.requests == []
 
 
 def test_api_mode_with_key_from_env_file(work, capsys):
