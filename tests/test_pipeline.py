@@ -1,7 +1,7 @@
 # File: tests/test_pipeline.py
-# Version: 0.3.0
+# Version: 0.3.1
 # Last modified: 2026-12-02 (Track B)
-# Change: Step 7 is built: skipped with --llm none, fake explain stage for ok / withheld / error.
+# Change: An LLM mode without llm_config is refused even when there are no notes (PR #13 review).
 import functools
 import json
 
@@ -64,7 +64,8 @@ def test_every_step_reported_in_order():
 def test_bad_options_raise():
     for bad in ({"colour": "red"}, {"llm": "cloud"}, {"r2": "R2.fq"}, {"r1": "R1.fq"},
                 {"data_call": "SIDEWAYS"}, {"expected": "up"}, {**READS, "data_call": "RF"},
-                {"notes": NOTES, "llm_config": None}):
+                {"notes": NOTES, "llm_config": None},
+                {"llm": "api", "llm_config": None, "expected": "RF", "data_call": "RF"}):
         with pytest.raises(ValueError):
             run_pipeline(bad)
 

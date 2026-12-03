@@ -1,7 +1,7 @@
 # File: seqseec/pipeline.py
-# Version: 0.3.0
+# Version: 0.3.1
 # Last modified: 2026-12-02 (Track B)
-# Change: Step 7 wired in: plain-language explanation (LLM), checked by code; shown in the text report.
+# Change: llm_config is required whenever an LLM mode is on (step 7 uses it even without notes).
 """Run every step once and return one report. The command line is in seqseec/cli.py.
 
 Steps run in STEP_ORDER. Each records a status in report["steps"][name]:
@@ -62,8 +62,8 @@ def _options(options):
     opts = {**DEFAULTS, **{k: v for k, v in options.items() if v is not None}}
     if opts["llm"] not in LLM_MODES:
         raise ValueError(f"llm must be one of {LLM_MODES}")
-    if opts["llm"] != "none" and opts["notes"] and not opts["llm_config"]:
-        raise ValueError("llm_config is required to read notes with an LLM")
+    if opts["llm"] != "none" and not opts["llm_config"]:  # steps 1, 3 and 7; step 7 runs without notes too
+        raise ValueError("llm_config is required when llm is not 'none'")
     if opts["r2"] and not opts["r1"]:
         raise ValueError("r2 needs r1")
     if opts["r1"] and not (opts["gtf"] and opts["transcripts"]):
