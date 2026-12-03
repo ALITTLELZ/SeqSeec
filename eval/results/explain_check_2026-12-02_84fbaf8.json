@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "date": "2026-12-02",
+    "base_commit": "84fbaf8",
+    "uncommitted": "step 7 (feat/explain)",
+    "model": "deepseek-flash",
+    "prompt": "explain_v1"
+  },
+  "rows": [
+    {
+      "case": "R05 real TruSeq",
+      "state": "CONCORDANT",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The result is RF, and the program is confident: the lab notes name TruSeq Stranded mRNA and the read check agrees.",
+        "what_the_lab_did": "The lab notes name the Illumina TruSeq Stranded mRNA kit, which uses dUTP second-strand marking. The vendor states explicitly that read 1 maps to the antisense strand and read 2 maps to the sense strand.",
+        "what_the_reads_show": "The PE read check found reverse_share 0.9874 and forward_share 0.0126, giving a data_call of RF. The failed_fraction was 0.015.",
+        "what_it_means": "The document orientation is RF and the data call is RF, so the documents are confirmed by the data. The state is CONCORDANT, provisional is false, and human_review_required is false.",
+        "what_to_do": "Use these settings: layout PE; library_type fr-firststrand; orientation RF; rseqc_dominant 1+-,1-+,2++,2--; HISAT2 --rna-strandness RF; HTSeq -s reverse; STAR ReadsPerGene.out.tab column 4; Salmon -l ISR; featureCounts -s 2; kallisto --rf-stranded.",
+        "caveats": [
+          "The read check used 200,000 requested reads and had failed_fraction 0.015.",
+          "The evidence type is explicit: the vendor states the read orientation directly.",
+          "The reconciliation reports no likely causes and no suggested checks because the state is CONCORDANT."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP second-strand marking",
+            "meaning": "A library-prep step that marks the second strand so the two strands can be told apart."
+          },
+          {
+            "term": "RF",
+            "meaning": "The orientation call in which read 1 maps to the antisense strand and read 2 maps to the sense strand."
+          },
+          {
+            "term": "antisense strand",
+            "meaning": "The strand opposite the transcript's sense strand."
+          },
+          {
+            "term": "fr-firststrand",
+            "meaning": "A library-type label used by the counting and alignment tools for this stranded orientation."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "R10 real KAPA (inferred)",
+      "state": "CONCORDANT",
+      "explain_status": "withheld",
+      "rejected": [
+        "number 0.41 is not in the evidence"
+      ],
+      "explanation": null,
+      "errors": []
+    },
+    {
+      "case": "Swapped R1/R2 (conflict)",
+      "state": "CONFLICT",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The lab notes and the vendor chemistry point to RF, but the reads look FR, so the run is flagged as a conflict and the settings are provisional pending human review.",
+        "what_the_lab_did": "The notes name the NEBNext Ultra II Directional RNA Library Prep Kit for Illumina, with polyA selection and paired-end reads on a NovaSeq 6000. The vendor describes the protocol as making directional (strand-specific) libraries by marking the second strand with dUTP and then removing that mark with USER enzyme. The vendor does not state the read orientation directly, so RF was inferred from that chemistry rather than read off the manual.",
+        "what_the_reads_show": "The read check ran on 200,000 paired-end reads with no failures: the share of reads with read 1 on the gene's strand was 1.0 (100%) and the share on the opposite strand was 0.0, which the program called as FR.",
+        "what_it_means": "The documents and the reads disagree: the inferred document orientation is RF, the data call is FR, and the program records that the documents are not confirmed by the data. Because of that, the result is marked provisional with human review required rather than concordant.",
+        "what_to_do": "Use the data-based settings as given — layout PE, library_type fr-secondstrand, orientation FR, RSeQC dominant 1++,1--,2+-,2-+, HISAT2 --rna-strandness FR, HTSeq -s yes, STAR ReadsPerGene.out.tab column 3, Salmon -l ISF, featureCounts -s 1, kallisto --fr-stranded — but treat them as provisional. The program listed no specific follow-up checks, so start from its likely causes: R1 and R2 files swapped (which flips FR and RF), a kit or kit version different from the one in the notes, or a sample or file mix-up.",
+        "caveats": [
+          "These settings are provisional: a person should review the conflict before using them.",
+          "The vendor does not state the read orientation directly; it was inferred from the kit's chemistry.",
+          "The settings follow the read data, not the documents, and are provisional until a person resolves the conflict.",
+          "The document orientation is inferred from chemistry; the vendor manual does not state the read orientation directly.",
+          "Swapping the R1 and R2 files would flip the call between FR and RF, so the file pairing is worth confirming first."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP",
+            "meaning": "A nucleotide analogue built into the second cDNA strand during library prep so that strand can later be recognised and destroyed."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme mix that cuts out the dUTP-marked strand, leaving only the strand that carries the original RNA's direction."
+          },
+          {
+            "term": "directional (strand-specific) library",
+            "meaning": "A library in which each read can be traced back to which of the two DNA strands it came from, so gene counts can be assigned to the correct strand."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "NEB family name (ambiguous)",
+      "state": "DATA_ONLY",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The read check gives a clear FR signal — read 1 on the transcript strand for 100% of assignable reads — so the orientation is taken from the data, although the lab notes do not say which NEBNext Ultra II kit was used.",
+        "what_the_lab_did": "The notes name only \"NEBNext Ultra II kit\", which fits two registry entries that differ in strand handling: a directional kit in which the second strand is marked with dUTP and then removed with USER enzyme (orientation RF, worked out from that chemistry; the vendor manual does not state the read orientation directly), and a non-directional kit built from double-stranded cDNA, which carries no strand information (UNSTRANDED). Because the family name alone does not choose between them, the document side of the inference is ambiguous.",
+        "what_the_reads_show": "A local check over 200,000 single-end reads found forward_share 1.0 and reverse_share 0.0, with failed fraction 0.0: every assignable read had read 1 on the transcript strand, which the program calls FR.",
+        "what_it_means": "The documents are insufficient to fix an orientation and are not confirmed by the reads, so the result is marked DATA_ONLY and the settings are derived from the data rather than from the lab notes. The data call is FR, which the program uses to pick among the candidate kits instead of relying on the ambiguous kit name.",
+        "what_to_do": "Use the data-derived settings: layout SE, library_type fr-secondstrand, orientation FR, rseqc_dominant ++,--; HISAT2 --rna-strandness F; HTSeq -s yes; STAR ReadsPerGene.out.tab column 3; Salmon -l SF; featureCounts -s 1; kallisto --fr-stranded. No human review is required and the call is not provisional, but it is still worth confirming with the lab whether the directional or the non-directional NEBNext Ultra II kit was used, since those two entries imply different orientations.",
+        "caveats": [
+          "The notes name only the NEBNext Ultra II family, so which of the two registry entries was actually used is unconfirmed (documents_confirmed_by_data is false).",
+          "For the directional entry, RF comes from the described chemistry rather than from a vendor statement of read orientation.",
+          "The read check used single-end data, so there is no paired-end evidence behind the call."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP second-strand marking",
+            "meaning": "A library-prep trick in which the second cDNA strand is built with a modified base (dUTP) so it can later be destroyed, leaving only the strand that carries the original RNA's direction."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme mix that cuts out and removes the dUTP-marked strand, which is the step that makes a library strand-specific."
+          },
+          {
+            "term": "directional (strand-specific) library",
+            "meaning": "A library in which each read can be traced back to the strand of the transcript it came from, as opposed to a non-directional library where that information is lost."
+          },
+          {
+            "term": "single-end (SE)",
+            "meaning": "Sequencing only one end of each fragment, so each read is a single sequence rather than a pair."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "CORALL, no reads",
+      "state": "UNVERIFIED",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The documents indicate FR for Lexogen CORALL Total RNA-Seq, but this is unverified because the reads were not checked and human review is required.",
+        "what_the_lab_did": "The lab notes name the CORALL Total RNA-Seq Library Prep Kit (Lexogen), which the vendor describes as using Displacement Stop Primers and linker ligation to first-strand cDNA. The vendor states that Read 1 contains the UMI and represents the transcript sequence, and that the protocol maintains >99% strand specificity; the evidence type is explicit, and the inferred and reconciled orientation is FR.",
+        "what_the_reads_show": "The local read check was not run (`data_call` is `NOT_RUN`), so there are no `forward_share` or `reverse_share` values to compare with the documents.",
+        "what_it_means": "The document-based call is FR, but because the reads were not checked, the program marks the result `UNVERIFIED`, provisional, and requiring human review; it has not confirmed the documents with data.",
+        "what_to_do": "Use the documented settings: layout `PE`, library_type `fr-secondstrand`, orientation `FR`, rseqc_dominant `1++,1--,2+-,2-+`, HISAT2 `--rna-strandness FR`, HTSeq `-s yes`, STAR `ReadsPerGene.out.tab column 3`, Salmon `-l ISF`, featureCounts `-s 1`, and kallisto `--fr-stranded`. The input gives no `suggested_checks`; the missing verification is the unrun read check before treating these settings as confirmed.",
+        "caveats": [
+          "These settings are provisional: a person should review the conflict before using them.",
+          "The result is `UNVERIFIED`, provisional, and requires human review.",
+          "The settings are based on documents, not on a read check.",
+          "No `likely_causes` or `suggested_checks` were provided in the input."
+        ],
+        "glossary": [
+          {
+            "term": "UMI",
+            "meaning": "A sequence element that the vendor says Read 1 contains."
+          },
+          {
+            "term": "first-strand cDNA",
+            "meaning": "The cDNA product named in the vendor's chemistry description."
+          },
+          {
+            "term": "strand specificity",
+            "meaning": "The property the vendor quote says the protocol maintains at >99%."
+          },
+          {
+            "term": "FR",
+            "meaning": "The orientation named in both the document inference and the reconciliation."
+          }
+        ]
+      },
+      "errors": []
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # File: tests/test_pipeline.py
-# Version: 0.2.0
-# Last modified: 2026-11-19 (Track B)
-# Change: Steps 2-3 are built: lookup tests use a fake infer stage; rules-only lookup with --llm none.
+# Version: 0.3.1
+# Last modified: 2026-12-02 (Track B)
+# Change: An LLM mode without llm_config is refused even when there are no notes (PR #13 review).
 import functools
 import json
 
@@ -56,7 +56,7 @@ def test_every_step_reported_in_order():
     report = run(llm="none", expected="RF", data_call="RF")
     assert tuple(report["steps"]) == STEP_ORDER
     assert {n: s["status"] for n, s in report["steps"].items()} == {
-        "extract": "skipped", "lookup": "given", "datacheck": "given", "reconcile": "ok", "explain": "not_built"}
+        "extract": "skipped", "lookup": "given", "datacheck": "given", "reconcile": "ok", "explain": "skipped"}
     assert report["result"]["state"] == "CONCORDANT" and report["ok"] is True
     json.dumps(report)  # the whole report is JSON-serialisable
 
@@ -64,7 +64,8 @@ def test_every_step_reported_in_order():
 def test_bad_options_raise():
     for bad in ({"colour": "red"}, {"llm": "cloud"}, {"r2": "R2.fq"}, {"r1": "R1.fq"},
                 {"data_call": "SIDEWAYS"}, {"expected": "up"}, {**READS, "data_call": "RF"},
-                {"notes": NOTES, "llm_config": None}):
+                {"notes": NOTES, "llm_config": None},
+                {"llm": "api", "llm_config": None, "expected": "RF", "data_call": "RF"}):
         with pytest.raises(ValueError):
             run_pipeline(bad)
 
@@ -209,9 +210,50 @@ def test_text_report_has_the_essentials():
         assert needle in text, needle
 
 
-def test_text_report_says_what_is_not_built():
+def test_text_report_without_llm_has_no_explanation():
     text = format_report(run(llm="none", data_call="INCONCLUSIVE"))
-    assert "RESULT: INSUFFICIENT" in text and "Step 7" in text
+    assert "RESULT: INSUFFICIENT" in text and "In plain language" not in text
+
+
+GOOD_EXPLANATION = {"headline": "RF, and the reads agree.", "what_the_lab_did": "dUTP marks one strand.",
+                    "what_the_reads_show": "Given, not run.", "what_it_means": "They agree.",
+                    "what_to_do": "Use featureCounts -s 2.", "caveats": ["Small check."],
+                    "glossary": [{"term": "dUTP", "meaning": "a base"}, {"term": "RF", "meaning": "opposite strand"}]}
+
+
+def fake_explain(explanation=GOOD_EXPLANATION, rejected=(), calls=None):
+    def _explain(reconcile, **kw):
+        if calls is not None:
+            calls.append({"reconcile": reconcile, **kw})
+        return {"explanation": explanation, "rejected": list(rejected), "llm": {}}
+    return _explain
+
+
+def test_explain_gets_checked_evidence_and_shows_in_report():
+    calls = []
+    report = run({"extract": fake_extract(), "infer": fake_infer(), "explain": fake_explain(calls=calls)},
+                 notes=NOTES, data_call="RF")
+    assert report["steps"]["explain"]["status"] == "ok"
+    kw = calls[0]
+    assert kw["reconcile"]["state"] == "CONCORDANT" and kw["inference"]["kit_id"] == "nebnext_ultra2_directional"
+    assert kw["data_summary"]["call"] == "RF" and kw["config"] == CONFIG and "notes" not in kw
+    text = format_report(report)
+    assert "In plain language" in text and "RF, and the reads agree." in text and "Glossary:" in text
+
+
+def test_withheld_explanation_is_reported_not_shown():
+    report = run({"extract": fake_extract(), "infer": fake_infer(),
+                  "explain": fake_explain(explanation=None, rejected=["names an orientation not in the result"])},
+                 notes=NOTES, data_call="RF")
+    assert report["steps"]["explain"]["status"] == "withheld" and report["ok"]
+    assert "Explanation withheld" in format_report(report)
+
+
+def test_explain_error_is_recorded():
+    report = run({"extract": fake_extract(), "infer": fake_infer(), "explain": failing(LLMError("timeout"))},
+                 notes=NOTES, data_call="RF")
+    assert report["steps"]["explain"]["status"] == "error" and not report["ok"]
+    assert report["result"]["state"] == "CONCORDANT"
 
 
 def test_text_report_shows_registry_evidence():

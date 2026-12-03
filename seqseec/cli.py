@@ -1,7 +1,7 @@
 # File: seqseec/cli.py
-# Version: 0.1.1
-# Last modified: 2026-11-19 (Track B)
-# Change: Steps 2-3 are built: updated the documents option group help.
+# Version: 0.2.0
+# Last modified: 2026-12-02 (Track B)
+# Change: Check the LLM config whenever an LLM mode is on, not only with --notes: step 7 calls the LLM too.
 """SeqSeec command line.
 
   seqseec run --notes notes.txt [--r1 R1.fq.gz --r2 R2.fq.gz --gtf genes.gtf --transcripts tx.fa]
@@ -40,7 +40,7 @@ def build_parser():
 
     run = sub.add_parser("run", help="run the whole pipeline and print one report",
                          description="Run steps 1-7 once. Give notes, reads, or both.")
-    g = run.add_argument_group("notes and LLM (step 1)")
+    g = run.add_argument_group("notes and LLM (steps 1, 3 and 7)")
     g.add_argument("--notes", metavar="FILE", help="lab notes as a text file ('-' reads standard input)")
     g.add_argument("--llm", choices=LLM_MODES, default="api",
                    help="api: DeepSeek API, notes leave the machine (default); local: model server on this "
@@ -115,11 +115,12 @@ def _run(args, parser, stages):
         parser.error(f"--notes: {err}")
 
     config = _llm_config(args)
-    if config and notes:
+    if config:  # steps 1, 3 and 7 use the LLM; step 7 runs even without notes
         try:
             check_config(config)  # fail before any step runs
         except LLMError as err:
-            hint = (" Or run with --llm local or --llm none." if args.llm == "api" else "")
+            hint = (" Or run with --llm local, or --llm none to skip the LLM steps (1, 3 and 7)."
+                    if args.llm == "api" else "")
             print(f"seqseec: {err}.{hint}", file=sys.stderr)
             return 2
 

@@ -1,7 +1,7 @@
 # File: seqseec/llm.py
-# Version: 0.2.1
-# Last modified: 2026-11-20 (Track B)
-# Change: Removed references to the retired team plan document (comments only).
+# Version: 0.2.2
+# Last modified: 2026-12-02 (Track B)
+# Change: A connection cut mid-response (IncompleteRead, SSL EOF) is a retryable LLMError, not a crash.
 """The only module that talks to the LLM: a thin interface, so the model can be
 swapped later in one place.
 
@@ -36,6 +36,7 @@ Configuration (environment variables, or a git-ignored .env file in the working 
 """
 import datetime
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -151,7 +152,7 @@ def http_post(url, headers, body, timeout):
     except urllib.error.HTTPError as err:
         detail = err.read().decode("utf8", "replace")[:300]
         raise LLMError(f"HTTP {err.code} from the LLM API: {detail}", retryable=err.code in RETRYABLE_HTTP) from None
-    except (urllib.error.URLError, TimeoutError) as err:
+    except (OSError, http.client.HTTPException) as err:  # URLError, timeouts, SSL EOF, IncompleteRead
         raise LLMError(f"could not reach the LLM API: {getattr(err, 'reason', err)}", retryable=True) from None
     except ValueError:
         raise LLMError("LLM API returned a response that is not JSON", retryable=True) from None

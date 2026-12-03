@@ -2,6 +2,25 @@
 
 Dated record of every change, its reason, and its owner. Newest first.
 
+## 2026-12-02 — step 7: plain-language explanation (Track B, branch `feat/explain`)
+
+### Added
+- `seqseec/explain.py`: step 7. The LLM explains the result for a reader strong in statistics but new to library-prep chemistry (headline, what the lab did, what the reads show, what it means, what to do, caveats, glossary). It sees only evidence earlier steps already checked: the reconcile result, the step 3 inference, the read-check numbers, the extracted fields and the registry text for the kit; never the notes or the reads.
+- Code checks on every answer; any failure withholds the explanation: required fields and lengths; only orientations in the result; tool settings exactly as in the settings table (none when there are no settings); every percentage, share or large count from the read check or the given evidence. Code, not the model, adds the provisional/unverified, review and inferred-chemistry caveats.
+- Pipeline and text report: "In plain language" section; status `ok`, `withheld`, `error` or `skipped` (no LLM).
+- Prompts `explain_v1.md` and `explain_v2.md` (v2: write for people rather than about the program, only the three common tool settings, no caveats the code adds).
+- `eval/run_explain_check.py` and results. explain_v1 (`explain_check_2026-12-02_84fbaf8`): 4/5; R10 withheld because "0.41%" was also read as the share 0.41. After the fix, explain_v2 (`..._453429a`): **5/5** across CONCORDANT (2 real), CONFLICT, DATA_ONLY and UNVERIFIED.
+- Tests: `tests/test_explain.py` (22) and step 7 cases in pipeline and CLI tests; 364 pass.
+
+- Replay page: the five demo reports were regenerated on 2026-12-02 with the current pipeline (all five explanations passed the checks), and each case now shows an "In plain language" panel (headline, four fields, caveats, glossary). `demo/index.html` rebuilt.
+
+### Fixed
+- CLI: with an LLM mode on (the default `api`), the config is now checked before any step whether or not `--notes` is given. Step 7 calls the LLM even without notes, so `seqseec run --expected RF --data-call RF` with no API key ended with `explain: LLMError` and exit 1; it now stops at once with exit 2 and the "or `--llm none`" hint, as runs with notes already did. `run_pipeline` likewise refuses an LLM mode without `llm_config` even with no notes, instead of step 7 falling back to reading `.env`. Found in review of PR #13. Tests added.
+- `llm.http_post`: a connection cut mid-response (`IncompleteRead`, SSL EOF) crashed the CLI with a traceback; it is now a retryable `LLMError`, so `call_llm` retries and the pipeline reports the step as failed. Seen while regenerating the demo reports. Test added.
+
+### Notes
+- These checks catch invented facts, not every misleading sentence; a person still reads the report.
+
 ## 2026-12-02 — real-data check; step 1 token limit (Track B, branch `feat/real-data-check`)
 
 ### Added

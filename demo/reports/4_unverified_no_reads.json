@@ -1,5 +1,5 @@
 {
-  "seqseec_version": "0.1.0",
+  "seqseec_version": "0.5.0",
   "llm": {
     "mode": "api",
     "model": "deepseek-flash"
@@ -44,7 +44,7 @@
       "document_orientation": "FR",
       "decision": "KIT",
       "kit_id": "lexogen_corall",
-      "kit_name": "CORALL RNA-Seq Library Prep Kit",
+      "kit_name": "CORALL RNA-Seq Library Prep Kits (Total RNA-Seq and mRNA-Seq; V1 and V2)",
       "evidence_type": "explicit",
       "source_url": "https://www.lexogen.com/wp-content/uploads/2023/03/117UG228V0201_CORALL-RNA-Seq-with-UDIs_2023-03-28.pdf",
       "notes_quote": "CORALL Total RNA-Seq Library Prep Kit",
@@ -64,11 +64,11 @@
       ],
       "retrieval_method": "alias",
       "rejected": [],
-      "reason": "The notes name the Lexogen CORALL RNA-Seq Library Prep Kit, matching the sole CORALL candidate entry and its strand-specificity documentation.",
+      "reason": "The notes explicitly name the CORALL Total RNA-Seq Library Prep Kit, matching the Lexogen CORALL registry entry.",
       "rules_orientation": "FR",
       "llm": {
         "prompt_id": "infer_v1",
-        "payload_sha256": "4017f32679f73bf7cf8275fcc088891077026e47e372e1c32056510e9e91318b",
+        "payload_sha256": "fc91f0fa1255db8da4f9487430a4af4587a226ff0fd170bd019cbce2f5f9b79a",
         "requested_model": "deepseek-flash",
         "response_model": "deepseek-flash",
         "attempt": 1
@@ -127,8 +127,41 @@
       }
     },
     "explain": {
-      "status": "not_built",
-      "reason": "Step 7 (plain-language explanation) is not built yet."
+      "status": "ok",
+      "explanation": {
+        "headline": "The lab notes and the vendor's documentation point to an FR, strand-specific library, but the result is UNVERIFIED because the reads themselves were never checked.",
+        "what_the_lab_did": "The lab used the Lexogen CORALL Total RNA-Seq Library Prep Kit with paired-end reads. In this chemistry, linkers are ligated onto the first-strand cDNA, and the vendor states that Read 1 contains the UMI and represents the transcript sequence, so the library keeps its built-in strand specificity above 99%.",
+        "what_the_reads_show": "The check on the reads was not run, so there is no measurement of which strand the reads actually come from.",
+        "what_it_means": "The lab notes name a kit that the vendor documents as FR, and the program adopted that as the library orientation without any read-level confirmation. That makes the answer UNVERIFIED: it rests on the documents alone, and nothing in the input contradicts it.",
+        "what_to_do": "Use featureCounts -s 1, Salmon -l ISF and HISAT2 --rna-strandness FR.",
+        "caveats": [
+          "These settings come from the documents only and are provisional: check the reads, or have a person review, before using them.",
+          "The registry entry covers a kit family (total RNA-Seq and mRNA-Seq, V1 and V2), not only the exact kit named in the lab notes.",
+          "The >99% strand specificity is the vendor's figure; no value was measured for these particular reads."
+        ],
+        "glossary": [
+          {
+            "term": "first-strand cDNA",
+            "meaning": "The DNA copy synthesised from an RNA molecule by reverse transcriptase, before any second strand is made."
+          },
+          {
+            "term": "UMI (unique molecular identifier)",
+            "meaning": "A short random sequence tag attached to each original molecule so that PCR duplicates can be recognised and collapsed later."
+          },
+          {
+            "term": "FR",
+            "meaning": "A paired-end library layout in which read 1 lies on the same strand as the transcript it came from, which is what the vendor describes here."
+          }
+        ]
+      },
+      "rejected": [],
+      "llm": {
+        "prompt_id": "explain_v2",
+        "payload_sha256": "bf526bbad8a0d48c496a96afbc9b28234cf42cd018bb216cba9af10137ecde46",
+        "requested_model": "deepseek-flash",
+        "response_model": "deepseek-flash",
+        "attempt": 1
+      }
     }
   },
   "warnings": [],

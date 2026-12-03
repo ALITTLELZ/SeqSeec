@@ -1,5 +1,5 @@
 {
-  "seqseec_version": "0.1.0",
+  "seqseec_version": "0.5.0",
   "llm": {
     "mode": "api",
     "model": "deepseek-flash"
@@ -66,11 +66,11 @@
       ],
       "retrieval_method": "alias",
       "rejected": [],
-      "reason": "The notes explicitly name the NEBNext Ultra II Directional RNA Library Prep Kit, matching the single candidate entry whose vendor documentation describes directional (strand-specific) library preparation.",
+      "reason": "The notes explicitly name the NEBNext Ultra II Directional RNA Library Prep Kit, matching the directional RNA candidate.",
       "rules_orientation": "RF",
       "llm": {
         "prompt_id": "infer_v1",
-        "payload_sha256": "1c4bc1f2540d064ff7a38daf68ea6e4df5169b4b12b2b1ece3661f4f31679379",
+        "payload_sha256": "52212e33478d96b4c82ee625a5a185f9a967e689fd64c10aabc21e2a95ba29eb",
         "requested_model": "deepseek-flash",
         "response_model": "deepseek-flash",
         "attempt": 1
@@ -144,8 +144,46 @@
       }
     },
     "explain": {
-      "status": "not_built",
-      "reason": "Step 7 (plain-language explanation) is not built yet."
+      "status": "ok",
+      "explanation": {
+        "headline": "The lab notes imply the RF orientation but the reads look FR, so the result is a CONFLICT that needs a person to settle it.",
+        "what_the_lab_did": "The lab notes name the NEBNext Ultra II Directional RNA Library Prep Kit for Illumina, which makes strand-specific libraries by building the second strand with dUTP and then digesting that strand away with USER enzyme, so only the first strand survives into the library. The vendor manual does not state the read orientation directly; the RF orientation is worked out from that chemistry.",
+        "what_the_reads_show": "The read check compared 200,000 paired-end reads against gene annotations. Every assignable read (a share of 1.0) had read 1 on the transcript's strand and none sat on the opposite strand, which is an FR signal.",
+        "what_it_means": "The notes and the reads disagree: the chemistry implies RF while the reads look FR, which is what CONFLICT means. The likely explanations are that the read 1 and read 2 files were swapped, that the kit or kit version differs from the one in the notes, or that samples or files were mixed up. The program followed the reads and flagged the result for human review.",
+        "what_to_do": "Use featureCounts -s 1, Salmon -l ISF and HISAT2 --rna-strandness FR.",
+        "caveats": [
+          "These settings are provisional: a person should review the conflict before using them.",
+          "The vendor does not state the read orientation directly; it was inferred from the kit's chemistry.",
+          "The read check rests on 200,000 reads rather than the full run.",
+          "If read 1 and read 2 are actually swapped, both the read check and these settings describe the swapped files."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP",
+            "meaning": "A nucleotide building block that is used in place of the usual one when the second strand of cDNA is made, marking that strand for destruction."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme mix that cuts DNA wherever dUTP was built in, so the marked strand is broken up and lost."
+          },
+          {
+            "term": "directional (strand-specific) library",
+            "meaning": "A library in which each read keeps a known strand of origin, so reads can be assigned to the gene's own strand or the opposite one."
+          },
+          {
+            "term": "antisense",
+            "meaning": "Coming from the strand opposite the one that carries the gene's coding sequence."
+          }
+        ]
+      },
+      "rejected": [],
+      "llm": {
+        "prompt_id": "explain_v2",
+        "payload_sha256": "8cb61d275102b7cee9c7a385c1037280246168db19158b789ed1fa7f895bdf7a",
+        "requested_model": "deepseek-flash",
+        "response_model": "deepseek-flash",
+        "attempt": 1
+      }
     }
   },
   "warnings": [],

@@ -1,5 +1,5 @@
 {
-  "seqseec_version": "0.1.0",
+  "seqseec_version": "0.5.0",
   "llm": {
     "mode": "api",
     "model": "deepseek-flash"
@@ -12,7 +12,7 @@
         "kit_version": null,
         "vendor": null,
         "chemistry": null,
-        "strand_statement": "Directional",
+        "strand_statement": null,
         "rna_selection": "polyA",
         "read_layout": "PE",
         "platform": "NovaSeq 6000",
@@ -21,7 +21,6 @@
       },
       "evidence": {
         "kit_name": "NEBNext Ultra II Directional RNA Library Prep Kit",
-        "strand_statement": "Directional",
         "rna_selection": "poly(A)-selected",
         "read_layout": "2x100",
         "platform": "NovaSeq 6000"
@@ -52,7 +51,7 @@
       "notes_quote": "NEBNext Ultra II Directional RNA Library Prep Kit",
       "citation": {
         "chunk_id": "nebnext_ultra2_directional",
-        "quote": "convert a broad range of input amounts of RNA into high quality directional (strand-specific) libraries"
+        "quote": "directional (strand-specific) libraries"
       },
       "candidates": [
         {
@@ -70,7 +69,7 @@
       "rules_orientation": "RF",
       "llm": {
         "prompt_id": "infer_v1",
-        "payload_sha256": "1c4bc1f2540d064ff7a38daf68ea6e4df5169b4b12b2b1ece3661f4f31679379",
+        "payload_sha256": "838d735bfabf8e42fe2dce93790724e90532d95b731a1ee92eea9b5565c643e5",
         "requested_model": "deepseek-flash",
         "response_model": "deepseek-flash",
         "attempt": 1
@@ -140,8 +139,45 @@
       }
     },
     "explain": {
-      "status": "not_built",
-      "reason": "Step 7 (plain-language explanation) is not built yet."
+      "status": "ok",
+      "explanation": {
+        "headline": "The lab notes and the reads agree that the library is RF stranded, so this is a confident CONCORDANT result.",
+        "what_the_lab_did": "The lab used the NEBNext Ultra II Directional RNA Library Prep Kit, whose second-strand synthesis reaction buffer contains a dUTP mix; the uracil-marked second strand is then degraded with USER enzyme, leaving only the first strand as the template. The vendor's manual describes the result as directional (strand-specific) libraries but does not state the read orientation directly, so RF was worked out from that chemistry.",
+        "what_the_reads_show": "The read check was run on the paired-end data and found 100% of assignable reads with read 1 on the opposite strand to the transcript (reverse share 1.0), with 0.0 on the same strand.",
+        "what_it_means": "The expected orientation from the lab notes and the orientation seen in the reads are the same, RF, so nothing needs human review and no conflict or ambiguity was flagged.",
+        "what_to_do": "Use featureCounts with -s 2, Salmon with -l ISR, and HISAT2 with --rna-strandness RF.",
+        "caveats": [
+          "The vendor does not state the read orientation directly; it was inferred from the kit's chemistry.",
+          "The read check was based on a request for 200,000 reads in paired-end layout.",
+          "Settings assume the paired-end layout recorded in the lab notes."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP marking",
+            "meaning": "A trick where the second cDNA strand is built with uracil instead of thymine so it can be destroyed later."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme mix that cuts out the uracil bases, which breaks up the marked second strand and leaves the first strand alone."
+          },
+          {
+            "term": "antisense",
+            "meaning": "The read sequence matches the opposite strand from the one the gene is written on."
+          },
+          {
+            "term": "polyA selection",
+            "meaning": "Enriching for messenger RNA by capturing its poly-A tail before building the library."
+          }
+        ]
+      },
+      "rejected": [],
+      "llm": {
+        "prompt_id": "explain_v2",
+        "payload_sha256": "9f418341860b928563cc6e2b5b2f391e485e18532ce48e7efe03663844a181c1",
+        "requested_model": "deepseek-flash",
+        "response_model": "deepseek-flash",
+        "attempt": 1
+      }
     }
   },
   "warnings": [],

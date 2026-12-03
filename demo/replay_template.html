@@ -101,6 +101,17 @@ th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: upp
 td.mono { font-family: var(--mono); font-size: 12.5px; }
 td.hit { color: var(--ok); } td.miss { color: var(--bad); font-weight: 600; }
 .muted { color: var(--muted); }
+/* step 7: plain-language explanation, full width under notes|result */
+.explain { grid-column: 1 / -1; border-left: 4px solid var(--accent); }
+.explain .headline { font-size: 17px; font-weight: 600; max-width: 80ch; }
+.explain .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+@media (max-width: 860px) { .explain .fields { grid-template-columns: minmax(0, 1fr); } }
+.explain .fields h4 { margin: 0 0 3px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.explain .fields p { font-size: 14.5px; }
+.explain .caveat { color: var(--warn); }
+.explain .withheld { color: var(--muted); font-size: 14px; }
+dl.gloss { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 14px; }
+dl.gloss dt { font-weight: 600; } dl.gloss dd { margin: 0; color: var(--muted); }
 section { display: grid; gap: 14px; }
 footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 16px; }
 @media (prefers-reduced-motion: no-preference) { .case { animation: fade .18s ease-out; } @keyframes fade { from { opacity: .4 } to { opacity: 1 } } }
@@ -124,7 +135,7 @@ footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; border-t
   <section aria-labelledby="eval-h" id="eval"></section>
 
   <footer>
-    <p>Every run on this page was produced on 2026-11-19 by <code>seqseec run --format json</code>. The lab notes are synthetic. The reads are simulated with known orientation, and the R1/R2 swap is deliberate. Reads never leave the machine; only the notes, registry quotes and numeric summaries are sent to the LLM.</p>
+    <p>Every run on this page was produced on 2026-12-02 by <code>seqseec run --format json</code>. The lab notes are synthetic. The reads are simulated with known orientation, and the R1/R2 swap is deliberate. Reads never leave the machine; only the notes, registry quotes and numeric summaries are sent to the LLM.</p>
     <p>Research use only. Not a diagnostic tool. A person reviews every result before using the settings.</p>
   </footer>
 </div>
@@ -195,7 +206,30 @@ function renderCase(c) {
       el("tbody", {}, Object.entries(res.settings.tools).map(([tool, s]) => el("tr", {}, el("td", {}, tool), el("td", {class: "mono"}, s.setting)))));
     right.append(el("h3", {}, `Downstream settings: ${res.orientation} (${res.settings.library_type}), from ${res.settings_basis}`), el("div", {class: "tablebox"}, t));
   }
-  document.getElementById("case").replaceChildren(left, right);
+  document.getElementById("case").replaceChildren(left, right, renderExplain(r.steps.explain));
+}
+
+function renderExplain(e) {
+  const box = el("div", {class: "panel explain"}, el("h3", {}, "In plain language (step 7)"));
+  const x = e && e.explanation;
+  if (!x) {
+    const why = e && e.status === "withheld" ? "Explanation withheld: it failed a check (" + (e.rejected || []).join("; ") + ")."
+      : e && e.status === "skipped" ? "No LLM configured, so no explanation was written." : "No explanation for this run.";
+    box.append(el("p", {class: "withheld"}, why));
+    return box;
+  }
+  const labels = [["what_the_lab_did", "What the lab did"], ["what_the_reads_show", "What the reads show"],
+                  ["what_it_means", "What it means"], ["what_to_do", "What to do"]];
+  box.append(el("p", {class: "headline"}, x.headline),
+    el("div", {class: "fields"}, labels.map(([k, l]) => el("div", {}, el("h4", {}, l), el("p", {}, x[k])))));
+  if (x.caveats.length) box.append(el("h3", {}, "Caveats"), el("ul", {class: "plain"}, x.caveats.map(c => el("li", {class: "caveat"}, c))));
+  if (x.glossary.length) {
+    const dl = el("dl", {class: "gloss"});
+    for (const g of x.glossary) dl.append(el("dt", {}, g.term), el("dd", {}, g.meaning));
+    box.append(el("h3", {}, "Glossary"), dl);
+  }
+  box.append(el("p", {class: "quote"}, "Written by the LLM from evidence the earlier steps checked; code withholds it if it names an orientation, tool setting or number that is not in that evidence. Caveats about provisional settings and inferred chemistry are added by code."));
+  return box;
 }
 
 function renderEval(ev) {
@@ -223,7 +257,7 @@ function renderEval(ev) {
 
 (function init() {
   const tabs = document.getElementById("tabs");
-  document.getElementById("replay-meta").textContent = "Nothing here runs live; each tab shows a saved report from the real pipeline (DeepSeek for steps 1 and 3, kallisto + RSeQC on this machine for step 4).";
+  document.getElementById("replay-meta").textContent = "Nothing here runs live; each tab shows a saved report from the real pipeline (DeepSeek for steps 1, 3 and 7, kallisto + RSeQC on this machine for step 4).";
   DATA.cases.forEach((c, i) => {
     const b = el("button", {class: "tab", role: "tab", id: "tab-" + c.key, "aria-selected": i === 0 ? "true" : "false"}, c.title);
     b.addEventListener("click", () => { for (const t of tabs.children) t.setAttribute("aria-selected", "false"); b.setAttribute("aria-selected", "true"); renderCase(c); });

@@ -1,5 +1,5 @@
 {
-  "seqseec_version": "0.1.0",
+  "seqseec_version": "0.5.0",
   "llm": {
     "mode": "api",
     "model": "deepseek-flash"
@@ -11,7 +11,7 @@
         "kit_name": null,
         "kit_version": null,
         "vendor": null,
-        "chemistry": null,
+        "chemistry": "Direct RNA sequencing",
         "strand_statement": null,
         "rna_selection": null,
         "read_layout": null,
@@ -20,6 +20,7 @@
         "organism": null
       },
       "evidence": {
+        "chemistry": "Direct RNA sequencing",
         "platform": "Oxford Nanopore PromethION"
       },
       "rejected": [],
@@ -62,8 +63,40 @@
       "settings": null
     },
     "explain": {
-      "status": "not_built",
-      "reason": "Step 7 (plain-language explanation) is not built yet."
+      "status": "ok",
+      "explanation": {
+        "headline": "The lab notes describe Oxford Nanopore direct RNA sequencing, which is outside this program's scope, so no strandedness answer was produced.",
+        "what_the_lab_did": "The lab notes name Direct RNA sequencing on an Oxford Nanopore PromethION, a long-read protocol rather than Illumina short-read bulk RNA-seq. The program therefore treats the case as out of scope and does not work out how the reads relate to the gene's strand.",
+        "what_the_reads_show": "The read check was not run, so there is no measured split of reads between the two strands.",
+        "what_it_means": "Nothing conflicts here: the notes simply describe a protocol the program does not cover, so no orientation was assigned and no counting settings were derived. The absence of a result is a scope decision, not a disagreement between the notes and the reads.",
+        "what_to_do": "No featureCounts, Salmon or HISAT2 settings are given. First confirm whether the reads really are Nanopore direct RNA reads rather than Illumina short reads; if the platform was recorded incorrectly and the data are Illumina short-read bulk RNA-seq, rerun on that basis.",
+        "caveats": [
+          "No read check was run, so nothing in this result is confirmed by the reads themselves.",
+          "No strand orientation was determined, so no counting mode is recommended for these data."
+        ],
+        "glossary": [
+          {
+            "term": "Direct RNA sequencing",
+            "meaning": "A method that reads RNA molecules themselves as they pass through a pore, instead of copying them into short DNA fragments first."
+          },
+          {
+            "term": "PromethION",
+            "meaning": "The Oxford Nanopore sequencing instrument named in the lab notes, which produces long reads."
+          },
+          {
+            "term": "strand orientation",
+            "meaning": "Which of the two DNA strands a read corresponds to, which decides how reads get assigned to genes when counting."
+          }
+        ]
+      },
+      "rejected": [],
+      "llm": {
+        "prompt_id": "explain_v2",
+        "payload_sha256": "1203ebfcde6333802d900eecbd6a18c62ebaac79634e1f29bf4513b5f05368c9",
+        "requested_model": "deepseek-flash",
+        "response_model": "deepseek-flash",
+        "attempt": 1
+      }
     }
   },
   "warnings": [],

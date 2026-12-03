@@ -1,7 +1,7 @@
 # File: seqseec/pipeline.py
-# Version: 0.2.0
-# Last modified: 2026-11-19 (Track B)
-# Change: Steps 2-3 wired in: kit registry retrieval + inference (LLM, or rules only with --llm none).
+# Version: 0.3.1
+# Last modified: 2026-12-02 (Track B)
+# Change: llm_config is required whenever an LLM mode is on (step 7 uses it even without notes).
 """Run every step once and return one report. The command line is in seqseec/cli.py.
 
 Steps run in STEP_ORDER. Each records a status in report["steps"][name]:
@@ -9,7 +9,7 @@ Steps run in STEP_ORDER. Each records a status in report["steps"][name]:
   lookup     steps 2-3, notes -> registry -> orientation  ok | given | out_of_scope | skipped | error
   datacheck  step 4, reads -> data call (local tools)    ok | given | skipped | error
   reconcile  steps 5-6, decision table + settings       ok
-  explain    step 7, plain explanation (LLM)            not_built
+  explain    step 7, plain explanation (LLM)            ok | withheld | skipped | error
 
 A failed step never stops the run: it counts as "no answer" and the decision
 table handles it (for example, no document answer + an FR data call gives
@@ -18,13 +18,15 @@ DATA_ONLY). Errors are listed in the report, and report["ok"] is False.
 Adding a parameter: add it to DEFAULTS here and to the matching argument group
 in cli.py, then read it in the step that needs it. Adding a step: write a
 _step_<name>(opts, report, stages) function and add it to STEP_ORDER / _STEPS.
-Step 7 is a placeholder so its report slot already exists. Steps 2-3 use the
-curated kit registry (seqseec.retrieve); with --llm none they use rules only.
+Steps 2-3 use the curated kit registry (seqseec.retrieve); with --llm none they
+use rules only. Step 7 (seqseec.explain) writes a plain-language explanation from the
+checked evidence; code withholds it if it contradicts the result ("withheld").
 """
 import os
 
 from seqseec import __version__
 from seqseec.datacheck import run_check_strandedness
+from seqseec.explain import explain
 from seqseec.extract import extract
 from seqseec.infer import infer, infer_rules
 from seqseec.llm import LLMError
@@ -50,7 +52,7 @@ DEFAULTS = {
 }
 
 DEFAULT_STAGES = {"extract": extract, "infer": infer, "infer_rules": infer_rules,
-                  "datacheck": run_check_strandedness}
+                  "datacheck": run_check_strandedness, "explain": explain}
 
 
 def _options(options):
@@ -60,8 +62,8 @@ def _options(options):
     opts = {**DEFAULTS, **{k: v for k, v in options.items() if v is not None}}
     if opts["llm"] not in LLM_MODES:
         raise ValueError(f"llm must be one of {LLM_MODES}")
-    if opts["llm"] != "none" and opts["notes"] and not opts["llm_config"]:
-        raise ValueError("llm_config is required to read notes with an LLM")
+    if opts["llm"] != "none" and not opts["llm_config"]:  # steps 1, 3 and 7; step 7 runs without notes too
+        raise ValueError("llm_config is required when llm is not 'none'")
     if opts["r2"] and not opts["r1"]:
         raise ValueError("r2 needs r1")
     if opts["r1"] and not (opts["gtf"] and opts["transcripts"]):
@@ -142,7 +144,20 @@ def _step_reconcile(opts, report, stages):
 
 
 def _step_explain(opts, report, stages):
-    return {"status": "not_built", "reason": "Step 7 (plain-language explanation) is not built yet."}
+    if opts["llm"] == "none":
+        return {"status": "skipped", "reason": "LLM turned off (--llm none)"}
+    steps = report["steps"]
+    look = steps["lookup"]
+    try:
+        out = stages["explain"]({k: v for k, v in steps["reconcile"].items() if k != "status"},
+                                inference=look if look["status"] == "ok" else None,
+                                data_summary=steps["datacheck"].get("result"),
+                                fields=steps["extract"].get("fields"), config=opts["llm_config"],
+                                audit_log=os.path.join(opts["audit_dir"], "payload_audit.jsonl"),
+                                call_log=os.path.join(opts["audit_dir"], "llm_calls.jsonl"))
+    except (LLMError, ValueError) as err:  # PayloadError is a ValueError
+        return {"status": "error", "error": f"{type(err).__name__}: {err}"}
+    return {"status": "ok" if out["explanation"] else "withheld", **out}
 
 
 STEP_ORDER = ("extract", "lookup", "datacheck", "reconcile", "explain")
@@ -225,8 +240,18 @@ def format_report(report):
                 lines.append(f"  vendor quote     \"{look['citation']['quote']}\"")
         lines.append(f"  document result  {look['document_orientation']}" + (f" ({look['reason']})" if look.get("reason") else ""))
         lines += [f"  rejected: {x}" for x in look.get("rejected", [])]
-    if steps["explain"]["status"] == "not_built":
-        lines += ["", f"Note: {steps['explain']['reason']}"]
+    exp = steps["explain"]
+    if exp["status"] == "ok":
+        e = exp["explanation"]
+        lines += ["", "In plain language (step 7, written by the LLM from the checked evidence):", f"  {e['headline']}"]
+        for label, key in (("What the lab did", "what_the_lab_did"), ("What the reads show", "what_the_reads_show"),
+                           ("What it means", "what_it_means"), ("What to do", "what_to_do")):
+            lines.append(f"  {label}: {e[key]}")
+        lines += [f"  Caveat: {c}" for c in e["caveats"]]
+        if e["glossary"]:
+            lines += ["  Glossary:"] + [f"    {g['term']}: {g['meaning']}" for g in e["glossary"]]
+    elif exp["status"] == "withheld":
+        lines += ["", "Explanation withheld (failed a check): " + "; ".join(exp["rejected"])]
     for title, items in (("Questions", report["questions"]), ("Warnings", report["warnings"]),
                          ("Errors", report["errors"])):
         if items:

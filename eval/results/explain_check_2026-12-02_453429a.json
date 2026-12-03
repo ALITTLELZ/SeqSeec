@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "date": "2026-12-02",
+    "base_commit": "453429a",
+    "uncommitted_changes": false,
+    "model": "deepseek-flash",
+    "prompt": "explain_v2"
+  },
+  "rows": [
+    {
+      "case": "R05 real TruSeq",
+      "state": "CONCORDANT",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The lab notes and the reads agree: this is an RF (fr-firststrand) library, and the program reports it as CONCORDANT with no human review needed.",
+        "what_the_lab_did": "The lab notes name the Illumina TruSeq Stranded mRNA kit. Its dUTP second-strand marking makes the library directional, and the vendor states that read 1 maps to the antisense strand while read 2 maps to the sense strand, so the reads point to the opposite strand from the transcript.",
+        "what_the_reads_show": "The read check examined 200,000 reads and found that about 99% of the assignable ones (0.9874) have read 1 on the opposite strand to the gene, against roughly 1% (0.0126) on the gene's own strand. About 1.5% of reads could not be assigned either way, and the check labelled the result RF.",
+        "what_it_means": "The stated kit and the observed reads give the same answer, RF, so the notes are confirmed by the reads rather than merely consistent with them. Nothing is flagged as ambiguous or needing human review.",
+        "what_to_do": "Use these settings: featureCounts -s 2; Salmon -l ISR; HISAT2 --rna-strandness RF.",
+        "caveats": [
+          "The read check used a subsample of 200,000 reads, so the shares are estimates rather than a full count of the run.",
+          "About 1.5% of reads were not assigned to either orientation and do not contribute to the shares above."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP second-strand marking",
+            "meaning": "A trick in library preparation that tags one of the two copied strands so that, after sequencing, you can tell which original strand a read came from."
+          },
+          {
+            "term": "antisense strand",
+            "meaning": "The DNA strand that is not the one carrying the gene's coding sequence, so a read from it runs opposite to the transcript."
+          },
+          {
+            "term": "fr-firststrand",
+            "meaning": "A library-type label meaning the first read in each pair comes from the opposite strand to the transcript, which is the same thing as RF."
+          },
+          {
+            "term": "paired-end",
+            "meaning": "Sequencing both ends of the same fragment, giving read 1 and read 2 that come from opposite ends of one piece of DNA."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "R10 real KAPA (inferred)",
+      "state": "CONCORDANT",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The lab notes and the reads agree on a stranded RF library, so the result is CONCORDANT and needs no human review.",
+        "what_the_lab_did": "The lab notes name the KAPA mRNA HyperPrep Kit, which marks the second cDNA strand with dUTP so that the marked strand is not amplified, keeping strand information. Because of that marking, the reads that survive come from the opposite strand to the one the kit marked. The vendor does not state the read orientation directly; RF was worked out from this chemistry.",
+        "what_the_reads_show": "In the local check, 99.6% of the reads that could be assigned had read 1 on the opposite strand to the transcript (the reverse share), and about 0.4% had read 1 on the gene's own strand. About 1.4% of reads could not be assigned.",
+        "what_it_means": "The reads point clearly to RF, which is exactly what the kit's chemistry predicted from the lab notes, so the two lines of evidence confirm each other. With no conflict and nothing ambiguous, no further checks are needed before using an RF library type.",
+        "what_to_do": "Use featureCounts with -s 2, Salmon with -l ISR, and HISAT2 with --rna-strandness RF.",
+        "caveats": [
+          "The vendor does not state the read orientation directly; it was inferred from the kit's chemistry.",
+          "The read check was run on a sample of 200,000 reads, so the shares are estimates from that sample.",
+          "About 1.4% of reads could not be assigned to a transcript and were left out of the shares."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP marking",
+            "meaning": "A base that is built into one cDNA strand during library prep so that strand is not copied in amplification, which keeps the two strands distinguishable."
+          },
+          {
+            "term": "second-strand synthesis",
+            "meaning": "The step that copies the first cDNA strand into double-stranded cDNA, producing the strand that the kit marks."
+          },
+          {
+            "term": "RF / fr-firststrand",
+            "meaning": "A library type where the first read comes from the opposite strand to the transcript, so counting tools must be told to expect that arrangement."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "Swapped R1/R2 (conflict)",
+      "state": "CONFLICT",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The lab notes point to an RF library, but the reads look FR, so the result is a CONFLICT and the settings follow the reads.",
+        "what_the_lab_did": "The lab notes name the NEBNext Ultra II Directional RNA Library Prep Kit for Illumina, which builds strand-specific libraries by marking the second strand with dUTP and then removing it with USER enzyme. Because only one strand carries the mark, the surviving reads come from the other strand, which is what makes the library directional. The vendor manual does not state the read orientation relative to the transcript directly; the RF expectation comes from that chemistry.",
+        "what_the_reads_show": "The read check ran on paired-end reads and found that every assignable read (a forward share of 100%, reverse share 0%) has read 1 on the gene's strand, with nothing failing. That pattern is an FR library.",
+        "what_it_means": "The lab notes and the reads disagree: the notes indicate RF while the reads look FR, which is the CONFLICT state. The reads are what the aligner and counter will actually see, so the settings follow the reads until a person resolves the disagreement. A likely explanation is that the read 1 and read 2 files were swapped, which flips FR and RF.",
+        "what_to_do": "Use featureCounts -s 1, Salmon -l ISF and HISAT2 --rna-strandness FR. Before relying on these, check whether the read 1 and read 2 files were swapped, whether the kit or kit version matches the one in the notes, and whether samples or files were mixed up.",
+        "caveats": [
+          "These settings are provisional: a person should review the conflict before using them.",
+          "The vendor does not state the read orientation directly; it was inferred from the kit's chemistry.",
+          "The read check sampled 200,000 reads and rests only on reads that could be assigned to a gene.",
+          "A file swap between read 1 and read 2 would produce exactly this kind of disagreement without anything being wrong with the library itself."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP",
+            "meaning": "A nucleotide building block that is used in place of the usual one when the second strand of cDNA is made, so that strand can be recognised later."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme that cuts DNA wherever dUTP was built in, which destroys the marked second strand and leaves the library reading from the other strand."
+          },
+          {
+            "term": "directional (strand-specific) library",
+            "meaning": "A library in which each read can be traced back to the strand of the gene it came from, rather than losing that information."
+          },
+          {
+            "term": "poly(A) selection",
+            "meaning": "Pulling out messenger RNA by its poly(A) tail before making the library, so mostly protein-coding transcripts are sequenced."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "NEB family name (ambiguous)",
+      "state": "DATA_ONLY",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The reads point clearly to an FR library, so the orientation is taken from the reads themselves (result state DATA_ONLY).",
+        "what_the_lab_did": "The lab notes name only the NEBNext Ultra II kit at the family level, which covers two preparations that treat strand information differently: a directional one, in which the second strand is marked with dUTP and that mark is later removed with USER enzyme, and a non-directional one made from ordinary double-stranded cDNA. Marking one strand and then removing it leaves the library reads coming from the other strand, which is what makes the preparation directional.",
+        "what_the_reads_show": "The check examined 200,000 single-end reads: 100% of assignable reads (share 1.0) had read 1 on the transcript strand and none (share 0.0) sat on the opposite strand, with no reads failing. That is a clean FR signal.",
+        "what_it_means": "The result state is DATA_ONLY: the lab notes cannot distinguish the two candidate kits, but the reads themselves fall clearly on the FR side, so the orientation is decided by the read check rather than by the notes. Nothing here is flagged for human review.",
+        "what_to_do": "Use featureCounts with -s 1, Salmon with -l SF, and HISAT2 with --rna-strandness F.",
+        "caveats": [
+          "The library was sequenced single-end, so the check rests on read 1 alone.",
+          "The lab notes never say which of the two NEBNext Ultra II preparations was used; only the reads settle the orientation."
+        ],
+        "glossary": [
+          {
+            "term": "dUTP marking",
+            "meaning": "A trick in which one of the two cDNA strands is built with a modified base so that it can be recognised and destroyed later."
+          },
+          {
+            "term": "USER enzyme",
+            "meaning": "An enzyme mix that cuts out and removes the marked strand, leaving only the other strand in the library."
+          },
+          {
+            "term": "directional (stranded) library",
+            "meaning": "A library in which each read keeps a known relationship to the transcript it came from, so counting tools can tell which gene strand produced it."
+          },
+          {
+            "term": "read 1",
+            "meaning": "The first read of a sequencing run, whose orientation relative to the transcript defines the FR or RF label."
+          }
+        ]
+      },
+      "errors": []
+    },
+    {
+      "case": "CORALL, no reads",
+      "state": "UNVERIFIED",
+      "explain_status": "ok",
+      "rejected": [],
+      "explanation": {
+        "headline": "The lab notes and vendor documentation point clearly to FR, but the result is UNVERIFIED because the reads were not checked.",
+        "what_the_lab_did": "The lab notes name the Lexogen CORALL Total RNA-Seq Library Prep Kit with paired-end reads. The vendor describes Displacement Stop Primers and linker ligation to first-strand cDNA, and says Read 1 contains the UMI and represents the transcript sequence, maintaining strand specificity above 99%. The guides advise trimming poly(A) at the 3' end of Read 1, which fits Read 1 being on the transcript strand (FR).",
+        "what_the_reads_show": "The local read check was not run, so there is no measured share of reads on either strand.",
+        "what_it_means": "The lab notes match the CORALL entry, whose vendor documentation states FR, so the document-based orientation is FR. Because the reads were not checked, the result is UNVERIFIED; no specific likely causes or follow-up checks were recorded.",
+        "what_to_do": "Use featureCounts with -s 1, Salmon with -l ISF, and HISAT2 with --rna-strandness FR.",
+        "caveats": [
+          "These settings come from the documents only and are provisional: check the reads, or have a person review, before using them.",
+          "The vendor text is a family-level entry for CORALL kits, while the lab notes name the CORALL Total RNA-Seq Library Prep Kit.",
+          "The local read check was not run, so no read-derived confirmation is available."
+        ],
+        "glossary": [
+          {
+            "term": "FR",
+            "meaning": "The orientation in which Read 1 is on the transcript strand, as the vendor text describes."
+          },
+          {
+            "term": "strand specificity",
+            "meaning": "How strongly the library keeps the transcript's strand information; the vendor states above 99%."
+          },
+          {
+            "term": "poly(A)",
+            "meaning": "A run of A nucleotides at the 3' end of Read 1 that the vendor guides advise trimming."
+          },
+          {
+            "term": "UMI",
+            "meaning": "A tag that the vendor says Read 1 contains."
+          }
+        ]
+      },
+      "errors": []
+    }
+  ]
+}
